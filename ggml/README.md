@@ -1,81 +1,17 @@
-# Bare-libggml translation engine (ggml/llama.cpp port eval)
+# ggml/llama.cpp port evaluation
 
-A from-scratch converter + compiled ggml engine that runs the Bergamot/Marian student model
-on **libggml**, so its speed/memory/quality sit in the same `final_comparison.py` table as
-`fxtranslate`, marian, and ONNX. This is the **bare-libggml route** — a binary with its own
-encoder+decoder `ggml_cgraph` + host greedy loop, the closest honest analog to the ONNX eval's
-clean-room route. It is *not* a full `LLM_ARCH_MARIAN` in llama.cpp (that is the product
-path). See
-`../notes/18-ggml-port-design.md` for the full design, gates, and results, and `SPEC.md` in
-`../onnx/` for the architecture (the model is identical).
+This directory holds an experimental comparison. It compiles the Bergamot/Marian student
+model into a standalone engine built on libggml, the library behind llama.cpp. The goal is
+to measure that engine against the fxtranslate baseline on speed, memory, and translation
+quality. It asks whether a pre-existing C++ inference library beats our own Rust engine.
 
-## Why a compiled binary
+The directory contains a converter that turns the shared float model into GGUF files, the
+compiled ggml engine, a build script, a translate command for trying it by hand, and the
+scripts that check its output against the project's existing references. A second set of
+files explores a heavier approach that teaches real Marian support to llama.cpp itself,
+rather than running a standalone engine.
 
-ggml has no "stock runtime runs my clean-room graph" path the way ONNX does — the graph is
-C++. Making it a compiled binary (not Python ggml bindings) means its RSS is just ggml
-arenas + weights, a *fair* memory peer to the native tools (and far below ONNX's whole-Python
-process). Tokenization stays in Python (the shared SPM); the binary speaks source ids in /
-target ids out.
-
-## Pipeline
-
-```
-float .npz  →  convert_marian_gguf.py  →  marian.float.gguf (F32 scaffold)  ─ Gate 2 vs numpy_ref
-                                       →  marian.q8_0.gguf  (shipped)        ─ Gate 1 vs fxtranslate int8
-                                                                             ─ perf/mem vs all engines
-```
-
-## Files
-
-- `convert_marian_gguf.py` — float `.npz` → GGUF (reuses `../onnx/model_npz.py`; bakes
-  the positional-encoding table with the `../onnx/numpy_ref.py` formula). Writes an F32
-  float scaffold and a Q8_0 artifact; prints the size table.
-- `marian_ggml.cpp` — the engine. Modes: `decode` (ids in/out), `blockbench --blocks F`
-  (emits `[block] {json}` spans like the other engines), `dump ID…` (encoder context +
-  first-step logits → `testdata/`, for the gates).
-- `build.sh` — builds libggml (CPU-only) from `GGML_DIR` (default `~/src/ggml`) + compiles
-  the engine. Run via `task ggml:build`.
-- `pretokenize.py` — block corpus → source-id blocks for `blockbench` (keeps the sampled
-  process the binary alone).
-- `translate.py` — human CLI: tokenize → binary `decode` → detokenize.
-- `validate_ggml.py` — Gate 2 (float vs numpy golden) + Gate 1 (Q8_0 vs fxtranslate int8).
-
-## Run
-
-```sh
-task ggml:build                    # libggml + engine
-task ggml:convert                  # -> models/marian.{float,q8_0}.gguf
-task onnx-dump                     # (optional) fxtranslate int8 reference for Gate 1
-task ggml:validate                 # Gate 2 + Gate 1
-task ggml:translate -- "Hello, world."
-task ggml:translate -- --float "Hello, world."
-task ggml:perf                     # apples-to-apples table (add --onnx for the 5-way)
-```
-
-`GGML_DIR` overrides the ggml checkout location (a sibling checkout like `marian-dev` /
-`gemmology`).
-
-## Results (en-ru base v3.0, 1 thread; see notes/18 for full detail)
-
-**Gates.** Gate 2 PASS — float ggml vs numpy golden: encoder abs max 7.3e-7, logits 1.9e-5.
-Gate 1 PASS — Q8_0 vs fxtranslate int8: mutual top-5 argmax (int8 near-tie swap). Q8_0 sits
-**2.76%** from the float golden vs intgemm's **10.59%** — block-wise Q8_0 is ~4× closer to
-float than intgemm shifted-int8.
-
-**Perf/memory** (Frankenstein blocks, model load excluded). The decoder is block-batched
-with row compaction; the headline eval rows are single-thread for fairness with the native
-tools, but ggml threads well and that is its real advantage:
-
-| engine | words/s | settled MiB |
-|---|---|---|
-| **ggml (q8_0, 4 threads)** | **2003** | 150 |
-| marian native (1t) | 1317 | 298 |
-| fxtranslate (rust, 1t) | 1252 | 130 |
-| ggml (q8_0, 1t) | 779 | 150 |
-| Firefox Wasm | 419 | 355 |
-
-Single-thread ggml is 0.6× fxtranslate; at 4 threads it is **1.6× fxtranslate and 1.5×
-marian** (both single-thread by design) at a third of ONNX's memory. ggml scales ~2.5–3× to
-4–6 threads where ORT gained only ~9% (notes/16). Decoder batching is only ~+5% on this
-per-sentence-shaped corpus (1.38×/token for uniform multi-sentence batches); threads are the
-lever. See `../notes/18-ggml-port-design.md` for the full optimization pass.
+See [`DETAILS.md`](./DETAILS.md) for the full pipeline, a file by file breakdown, how to run
+it, and the current results. See
+[`../notes/18-ggml-port-design.md`](../notes/18-ggml-port-design.md) for the design history
+behind these choices.

@@ -1,6 +1,8 @@
 # fxtranslate model architecture
 
-[What this doc covers, and the one-sentence pitch: Transformer encoder + SSRU decoder, not a standard Transformer decoder]
+This document explains how this engine translates a sentence. The encoder is a standard
+Transformer. The decoder swaps self-attention for a faster recurrent mechanism called an
+SSRU.
 
 ## Top-level dataflow
 
