@@ -2,19 +2,19 @@
 """
 Translate text with the reference C++ translator-cli.
 
-This runs the existing C++ inference engine so the Rust implementation (inference-rs)
+This runs the existing C++ inference engine so the Rust implementation (fxtranslate)
 can be validated against a known-good reference. It pipes the input text into
 translator-cli using the decode config written by download_model.py.
 
 Prerequisites:
   1. Build the engine:    task inference-build
-  2. Download the model:  task rs:download-model -- <src> <trg>
+  2. Download the model:  task download-model -- <src> <trg>
 
 Run directly:
-    inference-rs/scripts/translate_reference.py en es --text "Hello World"
+    scripts/translate_reference.py en es --text "Hello World"
 
 Or through the task wrapper:
-    task rs:translate-reference -- en es --text "Hello World"
+    task translate-reference -- en es --text "Hello World"
 """
 
 import argparse
@@ -31,7 +31,7 @@ DEFAULT_CPU_THREADS = 4
 
 # Where reference traces are written (gitignored). Passing --trace with no path
 # defaults to <TRACE_DIR>/<src><trg>.trace here.
-DEFAULT_TRACE_DIR = "inference-rs/artifacts"
+DEFAULT_TRACE_DIR = "artifacts"
 # argparse sentinel: --trace given as a bare flag (no explicit path).
 _TRACE_DEFAULT = object()
 
@@ -60,7 +60,7 @@ def main() -> None:
         metavar="PATH",
         help=(
             "Record a reference trace of every graph node (the parity oracle for "
-            "inference-rs). Writes a binary trace and a human-readable <PATH>.txt "
+            "fxtranslate). Writes a binary trace and a human-readable <PATH>.txt "
             f"manifest. With no PATH, defaults to {DEFAULT_TRACE_DIR}/<src><trg>.trace. "
             "For a compact, complete trace use a short --text and --cpu-threads 1."
         ),

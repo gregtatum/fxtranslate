@@ -45,8 +45,8 @@ Usage:
     scripts/conformance_translate.py --update-golden    # regenerate from the oracle
 
 Needs real models (~150MB/pair) in the fxtranslate cache; it downloads on first
-use. It is SLOW and NOT hermetic, so it is not part of the fast `task rs:check`
-set — run it via `task rs:conformance-corpus`.
+use. It is SLOW and NOT hermetic, so it is not part of the fast `task check`
+set — run it via `task conformance-corpus`.
 
 Exit 0 iff every runnable CLI met the tolerance floor.
 """

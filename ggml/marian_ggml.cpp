@@ -3,9 +3,9 @@
 // onnx/engine.py: it loads the GGUF written by convert_marian_gguf.py, builds a
 // post-norm transformer encoder graph and an SSRU decoder-step graph directly on
 // libggml, and runs the greedy decode loop in this driver (no in-graph loop), threading
-// the SSRU cell state between steps exactly as numpy_ref / inference-rs do.
+// the SSRU cell state between steps exactly as numpy_ref / fxtranslate do.
 //
-// The whole point is a fair apples-to-apples number against inference-rs and ONNX: a
+// The whole point is a fair apples-to-apples number against fxtranslate and ONNX: a
 // compiled binary whose RSS is just ggml arenas + weights (not a Python+runtime process),
 // single-threaded by default to match the native baselines.
 //
@@ -329,7 +329,7 @@ struct Timing { double encode_ms = 0, decode_ms = 0; };
 // Greedy-decode a batch of sentences in lockstep (each src includes the trailing EOS).
 // Returns per-sentence output ids. The encoder still runs once per sentence (its cross K/V
 // are padded to the batch's longest source and masked); only the decoder is batched — a
-// block-batched decode, the production shape (matching inference-rs / ONNX).
+// block-batched decode, the production shape (matching fxtranslate / ONNX).
 std::vector<std::vector<int>> translate_batch(Model & m, ggml_gallocr_t alloc,
                                               const std::vector<std::vector<int32_t>> & batch,
                                               Timing * tm) {

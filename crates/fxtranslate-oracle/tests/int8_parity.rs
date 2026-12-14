@@ -14,7 +14,7 @@
 //! integer GEMM, and the bias handling.
 //!
 //! Both the trace and the model are gitignored, so this skips when either is
-//! absent. The model comes from `task rs:download-model -- en fr`.
+//! absent. The model comes from `task download-model -- en fr`.
 //!
 //! Exercises the trace reader + comparator against the recorded marian trace.
 
@@ -26,7 +26,7 @@ use fxtranslate::trace::Trace;
 use fxtranslate_oracle::compare::{compare_f32, Tolerance};
 
 const TRACE_PATH: &str = "../../artifacts/enfr.trace";
-const MODEL_PATH: &str = "../../../data/models/enfr/model.enfr.intgemm.alphas.bin";
+const MODEL_PATH: &str = "../../data/models/enfr/model.enfr.intgemm.alphas.bin";
 
 fn trace() -> Option<&'static Trace> {
     static TRACE: OnceLock<Option<Trace>> = OnceLock::new();

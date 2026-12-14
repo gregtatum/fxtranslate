@@ -9,7 +9,7 @@ Single-threaded, CPU, GFLOP/s = 2·m·k·n / time. NOTE: this is the *raw* integ
 (MatMulInteger → int32); the Rust bench's matmul_into also does dequant+bias, so read the
 comparison with that epilogue difference in mind.
 
-Run: task rs:onnx-kernel-micro   (or: .venv/bin/python3 onnx/kernel_micro.py)
+Run: task onnx-kernel-micro   (or: .venv/bin/python3 onnx/kernel_micro.py)
 """
 
 from __future__ import annotations

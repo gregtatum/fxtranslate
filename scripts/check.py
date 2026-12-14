@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Run the inference-rs check tasks with concise, task-focused feedback.
+Run the fxtranslate check tasks with concise, task-focused feedback.
 
 Instead of streaming every tool log, this renders a compact pass/fail summary.
 Light checks run in parallel; the CPU-heavy ones are serialized (see
@@ -9,7 +9,7 @@ into "Parallel" and "Sequential" sections, each with its own wall-time total,
 while non-TTY runs report the first completed failure and stop the rest.
 
 Each entry in CHECKS is a task in this directory's Taskfile, namespaced under
-`rs:`. Invoked via `task rs:check`.
+``. Invoked via `task check`.
 
 The presentation (colors, the group-tree renderer, the failure-log dump) lives
 in the shared `statusboard` module so this board and the publish orchestrator
@@ -38,11 +38,11 @@ from statusboard import (
 )
 
 CHECKS = [
-    {"task": "rs:lint-black", "label": "Lint Black"},
-    {"task": "rs:lint-rust", "label": "Lint Rust"},
-    {"task": "rs:lint-ci", "label": "Lint CI"},
-    {"task": "rs:test", "label": "Rust Tests", "heavy": True},
-    {"task": "rs:conformance", "label": "CLI Conformance", "heavy": True},
+    {"task": "lint-black", "label": "Lint Black"},
+    {"task": "lint-rust", "label": "Lint Rust"},
+    {"task": "lint-ci", "label": "Lint CI"},
+    {"task": "test", "label": "Rust Tests", "heavy": True},
+    {"task": "conformance", "label": "CLI Conformance", "heavy": True},
     {"task": "inference-build", "label": "Build Inference Engine", "heavy": True},
 ]
 

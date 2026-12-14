@@ -107,5 +107,5 @@ equivalent of `route::resolve_route`).
 - **Memory:** capture a pivot session's peak with the engine's `dhat-heap` feature and confirm it
   matches the "two resident models" picture above.
 
-Both harnesses need the legs downloaded (`task rs:download-model -- es en`, `-- en fr`) and, for
+Both harnesses need the legs downloaded (`task download-model -- es en`, `-- en fr`) and, for
 the baseline, the native `translator-cli` (`task inference-build`).

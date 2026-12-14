@@ -8,7 +8,7 @@
 
 use fxtranslate::spm::SpmVocab;
 
-const VOCAB_PATH: &str = "../../../data/models/enfr/vocab.enfr.spm";
+const VOCAB_PATH: &str = "../../data/models/enfr/vocab.enfr.spm";
 
 fn vocab() -> Option<SpmVocab> {
     std::path::Path::new(VOCAB_PATH)

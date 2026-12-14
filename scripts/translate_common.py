@@ -88,7 +88,7 @@ def resolve_config(
             )
         raise SystemExit(
             f"[error] decode config not found at {config}\n"
-            f"  Download the model first with: task rs:download-model -- {src} {trg}"
+            f"  Download the model first with: task download-model -- {src} {trg}"
         )
     return src, trg, langs, config
 
@@ -117,14 +117,14 @@ def resolve_route(
     if hub in (src, trg):
         raise SystemExit(
             f"[error] decode config not found at {direct}\n"
-            f"  Download the model first with: task rs:download-model -- {src} {trg}"
+            f"  Download the model first with: task download-model -- {src} {trg}"
         )
 
     leg1 = config_path(models_dir, src, hub, float32)
     leg2 = config_path(models_dir, hub, trg, float32)
     missing = [(a, b, p) for (a, b, p) in ((src, hub, leg1), (hub, trg, leg2)) if not p.exists()]
     if missing:
-        hints = "\n".join(f"  task rs:download-model -- {a} {b}" for a, b, _ in missing)
+        hints = "\n".join(f"  task download-model -- {a} {b}" for a, b, _ in missing)
         raise SystemExit(
             f"[error] no direct {src}→{trg} model, and the pivot through {hub} is "
             f"missing {len(missing)} leg(s):\n{hints}"

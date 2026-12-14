@@ -51,7 +51,7 @@ $ fxtranslate --help
 
 Status lines — model resolution, download progress — go to stderr, so a piped stdout carries only the translations.
 
-Every Firefox Translations model translates to or from English, so each direction is its own model (`en → es` and `es → en` are separate downloads). That's why `list` shows *languages* by default — each one usable to and from the others — rather than raw model pairs. See [pivot-translations.md](https://github.com/mozilla/translations/blob/main/inference-rs/pivot-translations.md) for how a pivot resolves, what it costs in memory, and how it's validated.
+Every Firefox Translations model translates to or from English, so each direction is its own model (`en → es` and `es → en` are separate downloads). That's why `list` shows *languages* by default — each one usable to and from the others — rather than raw model pairs. See [pivot-translations.md](https://github.com/gregtatum/fxtranslate/blob/main/pivot-translations.md) for how a pivot resolves, what it costs in memory, and how it's validated.
 
 ## Model usage
 
@@ -94,7 +94,7 @@ The underlying inference engine is a portable Rust library based on the [Marian]
 
 ## Changelog
 
-See [CHANGELOG.md](https://github.com/gregtatum/translations/blob/inference-rs/inference-rs/CHANGELOG.md) for the release history.
+See [CHANGELOG.md](https://github.com/gregtatum/fxtranslate/blob/main/CHANGELOG.md) for the release history.
 
 ## License
 

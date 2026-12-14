@@ -12,8 +12,8 @@
 
 use fxtranslate::engine::Engine;
 
-const MODEL: &str = "../../../data/models/enfr/model.enfr.intgemm.alphas.bin";
-const VOCAB: &str = "../../../data/models/enfr/vocab.enfr.spm";
+const MODEL: &str = "../../data/models/enfr/model.enfr.intgemm.alphas.bin";
+const VOCAB: &str = "../../data/models/enfr/vocab.enfr.spm";
 
 fn engine() -> Option<Engine> {
     if !std::path::Path::new(MODEL).exists() {

@@ -7,7 +7,7 @@ through
 pooling NONE + embeddings, then reads llama_get_embeddings) and diffs the full per-token
 encoder context [seq, dim] against ``numpy_ref.encode``. PASS = abs max < 1e-4.
 
-Run via ``task rs:ggml-llama-encoder`` (builds the CPU libllama, driver, and GGUF first).
+Run via ``task ggml-llama-encoder`` (builds the CPU libllama, driver, and GGUF first).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ _TOL = 1e-4
 
 def main() -> int:
     if not _BIN.exists():
-        sys.exit(f"[validate] driver not built at {_BIN} (run: task rs:ggml-llama-encoder)")
+        sys.exit(f"[validate] driver not built at {_BIN} (run: task ggml-llama-encoder)")
     if not _MODEL.exists():
         sys.exit(f"[validate] GGUF not found at {_MODEL} (run the converter first)")
 

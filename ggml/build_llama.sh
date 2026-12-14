@@ -8,7 +8,7 @@
 # libllama out-of-tree, and would only add GPU float noise anyway).
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"          # inference-rs/ggml
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"          # fxtranslate/ggml
 LLAMA_DIR="${LLAMA_DIR:-$HOME/src/llama.cpp}"
 BUILD="$LLAMA_DIR/build-cpu"
 

@@ -192,7 +192,7 @@ class TestTranslateParity:
 
     def test_translate_matches_oracle(self):
         rust_bin = (
-            Path(__file__).resolve().parents[3]
+            Path(__file__).resolve().parents[2]
             / "target"
             / "conformance"
             / "debug"
@@ -200,7 +200,7 @@ class TestTranslateParity:
         )
         if not rust_bin.exists():
             pytest.skip(
-                "Rust oracle binary missing; build it with `task rs:build-py` "
+                "Rust oracle binary missing; build it with `task build-py` "
                 "(deps on build-cli) or `cargo build -p fxtranslate-cli "
                 "--target-dir target/conformance`"
             )

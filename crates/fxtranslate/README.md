@@ -66,13 +66,13 @@ Model discovery resolves against Mozilla's Remote Settings, and the model attach
 
 ## Performance and memory
 
-This engine is built to be embeddable in on-device environments where memory and CPU performance are at a premium: on the same 28.4 MiB en→ru model it lands within ~4% of native marian's throughput at about half the memory, and two off-by-default features, `threads` and `gemm-threads`, add CPU parallelism on top of that. See [benchmarks.md](https://github.com/gregtatum/translations/blob/inference-rs/inference-rs/benchmarks.md) for the full numbers, the threading breakdown, and how this engine was built.
+This engine is built to be embeddable in on-device environments where memory and CPU performance are at a premium: on the same 28.4 MiB en→ru model it lands within ~4% of native marian's throughput at about half the memory, and two off-by-default features, `threads` and `gemm-threads`, add CPU parallelism on top of that. See [benchmarks.md](https://github.com/gregtatum/fxtranslate/blob/main/benchmarks.md) for the full numbers, the threading breakdown, and how this engine was built.
 
-To see how the model itself works, including the Transformer encoder, the SSRU decoder, and the quantized int8 kernels, read [architecture.md](https://github.com/gregtatum/translations/blob/inference-rs/inference-rs/architecture.md).
+To see how the model itself works, including the Transformer encoder, the SSRU decoder, and the quantized int8 kernels, read [architecture.md](https://github.com/gregtatum/fxtranslate/blob/main/architecture.md).
 
 ## Changelog
 
-See [CHANGELOG.md](https://github.com/gregtatum/translations/blob/inference-rs/inference-rs/CHANGELOG.md) for the release history.
+See [CHANGELOG.md](https://github.com/gregtatum/fxtranslate/blob/main/CHANGELOG.md) for the release history.
 
 ## Acknowledgements
 

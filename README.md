@@ -1,4 +1,4 @@
-# inference-rs
+# fxtranslate
 
 This folder contains a Rust reimplementation of the Firefox Translations inference engine. It's built to be memory-safe and embeddable, and is optimized the lightweight and CPU-optimized models that Firefox uses for private on-device translations.
 
@@ -13,16 +13,16 @@ All of the commands are managed with the [`Taskfile.yml`](Taskfile.yml) (see [ta
 
 ```bash
 # A lightning fast correctness check for testing and linting.
-task rs:check
+task check
 
 # The fxtranslate-cli crate commands are exposed via:
-task rs:fxtranslate -- --help
+task fxtranslate -- --help
 
 # For example to automatically download the model and translate from English to Spanish:
-task rs:fxtranslate -- translate en es "The weather is nice today."
+task fxtranslate -- translate en es "The weather is nice today."
 ```
 
-If you run `task` from the repo root, you must use the `rs:` prefix. If you run from `./inference-rs` the `rs:` prefix can be dropped, for example `task fxtranslate -- --help`.
+If you run `task` from the repo root, you must use the `` prefix. If you run from `./fxtranslate` the `` prefix can be dropped, for example `task fxtranslate -- --help`.
 
 ## Map
 
@@ -48,7 +48,7 @@ Every top-level entry in this directory:
 | `gemm-backends.md` | The int8 GEMM backends, and where their numbers can legitimately diverge. |
 | `pivot-translations.md` | How pairs with no direct model (`es → fr`) route through a hub language. |
 | `benchmarks.md` | How this project was built (AI-assisted, oracle-validated), and the throughput/memory benchmarks against native marian and Firefox's wasm engine. |
-| `Taskfile.yml` | Every task, included by the repo-root Taskfile under the `rs:` namespace. |
+| `Taskfile.yml` | Every task, included by the repo-root Taskfile under the `` namespace. |
 | `CHANGELOG.md` | Release history. |
 
 Script downloaded models live outside this directory, in the repo-root `data/models/<src><trg>/`

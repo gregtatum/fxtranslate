@@ -13,7 +13,7 @@ use fxtranslate_oracle::compare::Tolerance;
 use fxtranslate_oracle::graph::{self, ReplayReport};
 
 const TRACE_PATH: &str = "../../artifacts/enfr.trace";
-const MODEL_PATH: &str = "../../../data/models/enfr/model.enfr.intgemm.alphas.bin";
+const MODEL_PATH: &str = "../../data/models/enfr/model.enfr.intgemm.alphas.bin";
 
 fn trace() -> Option<&'static Trace> {
     static T: OnceLock<Option<Trace>> = OnceLock::new();

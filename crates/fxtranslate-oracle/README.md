@@ -17,4 +17,4 @@ $ cargo run -- translate <model.bin> <vocab.spm> "Hello world."
 $ cargo run -- trace <trace-path> [num-records]
 ```
 
-Usually driven through the repo's task runner (e.g. `task rs:translate -- en es --text "…"`), which resolves the model and vocab from a downloaded config. The `fast`, `jemalloc`, and `dhat-heap` features select the engine's compute path and allocator for the perf and heap-profiling runs.
+Usually driven through the repo's task runner (e.g. `task translate -- en es --text "…"`), which resolves the model and vocab from a downloaded config. The `fast`, `jemalloc`, and `dhat-heap` features select the engine's compute path and allocator for the perf and heap-profiling runs.

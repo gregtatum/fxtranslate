@@ -1,5 +1,5 @@
 // Thin C-ABI shim over the vendored gemmology i8mm kernel (the same kernel the
-// marian-fork uses on ARM). It exposes exactly the two operations inference-rs
+// marian-fork uses on ARM). It exposes exactly the two operations fxtranslate
 // needs for the shifted int8 affine (`int8shiftAlphaAll`):
 //
 //   1. gemmology_prepare_b  — one-time transform of a logical transposed int8

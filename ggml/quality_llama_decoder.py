@@ -8,7 +8,7 @@ run should be near-identical; the Q8_0 llama.cpp run is compared to bare-libggml
 quantized
 sanity check (chrF on par = the SSRU + cross-attn + recurrence combination is sound at scale).
 
-Run via ``task rs:ggml-llama-quality`` (defaults to 100 sentences; pass -n N to change).
+Run via ``task ggml-llama-quality`` (defaults to 100 sentences; pass -n N to change).
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def main() -> int:
     args = ap.parse_args()
 
     if not _DEC.exists():
-        sys.exit(f"[quality] driver not built at {_DEC} (run: task rs:ggml-llama-build)")
+        sys.exit(f"[quality] driver not built at {_DEC} (run: task ggml-llama-build)")
 
     lines = _CORPUS.read_text(encoding="utf-8").splitlines()[: args.n]
     id_lines = [tok.encode_source(s) for s in lines]

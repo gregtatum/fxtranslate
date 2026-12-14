@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Quality gate: float ONNX vs int8 ONNX vs inference-rs intgemm int8.
+"""Quality gate: float ONNX vs int8 ONNX vs fxtranslate intgemm int8.
 
 The float ONNX path (``engine``) is the high-quality reference. We measure how
 much int8 quantization degrades it and whether ORT's dynamic int8 is competitive
-with inference-rs's production intgemm int8.
+with fxtranslate's production intgemm int8.
 
 No parallel en->fr reference set exists in the repo (``corpora/nllb-en-fr.txt`` is
 English source only), so this is an engine-vs-engine study, not absolute BLEU: we
@@ -30,13 +30,13 @@ from sacrebleu.metrics import CHRF
 import engine
 from model_npz import _REPO_ROOT, SRC_SPM_PATH, TGT_SPM_PATH
 
-_ORACLE = _REPO_ROOT / "inference-rs" / "target" / "release" / "fxtranslate-oracle"
+_ORACLE = _REPO_ROOT / "target" / "release" / "fxtranslate-oracle"
 # The intgemm int8 bin for the same production model the ONNX graphs are built from
 # (en-ru base v3.0); its vocab is the resolved model's vocab (shared for en-ru).
 _INT8_BIN = _REPO_ROOT / "data" / "models" / "enru" / "model.enru.intgemm.alphas.bin"
 _SRC_SPM = SRC_SPM_PATH
 _TGT_SPM = TGT_SPM_PATH
-_CORPUS = _REPO_ROOT / "inference-rs" / "corpora" / "nllb-en-fr.txt"
+_CORPUS = _REPO_ROOT / "corpora" / "nllb-en-fr.txt"
 
 _N = 50
 
@@ -99,8 +99,8 @@ def main() -> int:
 
     pairs = [
         ("int8-ONNX vs float-ONNX", int8_onnx, float_onnx),
-        ("inference-rs vs float-ONNX", inferrs, float_onnx),
-        ("int8-ONNX vs inference-rs", int8_onnx, inferrs),
+        ("fxtranslate vs float-ONNX", inferrs, float_onnx),
+        ("int8-ONNX vs fxtranslate", int8_onnx, inferrs),
     ]
 
     print(f"{'pair':<30}{'chrF':>8}{'exact':>8}{'overlap':>9}")
@@ -111,7 +111,7 @@ def main() -> int:
     print("\nperf (mean wall-clock per sentence, single-threaded, ORT defaults; indicative only):")
     print(f"  float ONNX   {t_float * 1000:>8.1f} ms/sent")
     print(f"  int8 ONNX    {t_int8 * 1000:>8.1f} ms/sent")
-    print(f"  inference-rs {t_rs * 1000:>8.1f} ms/sent  (includes process + model load)")
+    print(f"  fxtranslate {t_rs * 1000:>8.1f} ms/sent  (includes process + model load)")
 
     fixed = "Hello, world. This is a test of the translation engine."
     print(f"\nfixed sentence:\n  src : {fixed}")

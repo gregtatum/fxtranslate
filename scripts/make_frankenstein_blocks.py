@@ -16,8 +16,8 @@ Sentence splitting is a light heuristic (Firefox uses ssplit-cpp internally);
 boundaries can differ slightly, but the source word/token totals — the numerator
 for words/s and tokens/s — do not, so the cross-comparison is faithful.
 
-    inference-rs/scripts/make_frankenstein_blocks.py
-    inference-rs/scripts/make_frankenstein_blocks.py --html /path/to/page.html
+    scripts/make_frankenstein_blocks.py
+    scripts/make_frankenstein_blocks.py --html /path/to/page.html
 """
 
 import argparse

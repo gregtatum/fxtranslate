@@ -1,0 +1,21 @@
+# Rust build output.
+/target
+
+# Downloaded models (shared by the C++ oracle and the Rust engine).
+/data
+
+# Generated output — traces, profiles, goldens. Nothing here is a source of truth.
+/artifacts
+
+# C++ reference engine build output.
+/inference/build
+/inference/build-wasm
+
+# Python.
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+.pytest_cache/
+
+.DS_Store

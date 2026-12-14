@@ -2,14 +2,14 @@
 
 Authoritative reference for the Python clean-room ONNX converter (route B in
 `notes/15-onnx-port.md`). Derived from three source-of-truth passes over the
-`inference-rs` engine; the engine is ground truth, not any external exporter.
+`fxtranslate` engine; the engine is ground truth, not any external exporter.
 
 ## Goal & pipeline
 
 ```
 float .npz  →  build ONNX graph (float32)  →  ORT quantize_dynamic  →  int8 ONNX  →  ship
               └── validate: onnx-float vs numpy-float (bit-close ~1e-5) ──┘
-              └── cross-check: numpy-float vs inference-rs int8 (argmax agree, ~1% off) ──┘
+              └── cross-check: numpy-float vs fxtranslate int8 (argmax agree, ~1% off) ──┘
                                                                           └ validate: quality (chrF/token-overlap)
 ```
 
@@ -21,7 +21,7 @@ Validate in float first so quantization is not a confounding variable.
 - float weights: `data/models/en-fr/student-finetuned/final.model.npz.best-chrf.npz` (float32, 183 arrays)
 - source SPM: `data/models/en-fr/student-finetuned/vocab.en.spm`
 - target SPM: `data/models/en-fr/student-finetuned/vocab.fr.spm`
-- int8 model (for cross-check via inference-rs): `data/models/enfr/model.enfr.intgemm.alphas.bin`
+- int8 model (for cross-check via fxtranslate): `data/models/enfr/model.enfr.intgemm.alphas.bin`
 
 ## Config constants
 
@@ -47,7 +47,7 @@ The **`.npz` stores each weight logically `[in, out]`** (e.g. `_self_Wq` is `(38
 `MatMul(x[.,in], W[in,out]) -> [.,out]`, **no transpose**. (The transpose convention you
 may see in `model.rs` is the int8 `.bin` storage layout, irrelevant to the npz path.)
 
-Square (384,384) matrices won't error if transposed wrong — the inference-rs int8
+Square (384,384) matrices won't error if transposed wrong — the fxtranslate int8
 cross-check is what catches an orientation bug there. Non-square (FFN, output proj) will
 shape-error if wrong.
 
@@ -133,12 +133,12 @@ eos_id (0)**; **no BOS**. Decoder seeds with target EOS (id 0) at pos 0. Stop on
 - driver loop: greedy argmax per row, feed states back, cap max_len = min(ceil(2*seq)+4, 256)
   per row; a row retires on eos or its cap.
 
-## Reference extraction (inference-rs int8 cross-check)
+## Reference extraction (fxtranslate int8 cross-check)
 
-inference-rs has no tensor dump today. All needed methods are `pub` (`Engine::encode`,
+fxtranslate has no tensor dump today. All needed methods are `pub` (`Engine::encode`,
 `decode_step`, `project`). Add a convenience `pub fn dump_reference(&self, text) ->
 (context, seq, first_logits)` on `Engine` + a `dump` subcommand to `fxtranslate-oracle`
-(dispatch match at `crates/fxtranslate-oracle/src/main.rs:49-53`). Emit context [seq,384],
+(dispatch match at `crates/fxtranslate-oracle/src/main.49-53`). Emit context [seq,384],
 first-step logits [32000], and the src token ids used, so the Python side feeds identical
 ids. int8-precision reference: expect argmax agreement + ~1% tensor diff vs numpy-float.
 
@@ -146,7 +146,7 @@ ids. int8-precision reference: expect argmax agreement + ~1% tensor diff vs nump
 
 `"Hello, world. This is a test of the translation engine."`
 
-## Layout (`inference-rs/onnx/`)
+## Layout (`onnx/`)
 
 - `model_npz.py`  — load npz, config, named weight access (returns numpy [in,out])
 - `tokenizer.py`  — sentencepiece wrap (encode + eos, no bos)
@@ -155,5 +155,5 @@ ids. int8-precision reference: expect argmax agreement + ~1% tensor diff vs nump
 - `engine.py`  — ORT sessions + greedy generation (the ONNX translation engine)
 - `quantize.py`   — ORT quantize_dynamic
 - `validate.py`   — numeric diffs + quality
-- `testdata/`     — reference tensors from inference-rs
-- venv: `inference-rs/.venv` (numpy, sentencepiece, onnx 1.22, onnxruntime 1.28, sacrebleu)
+- `testdata/`     — reference tensors from fxtranslate
+- venv: `.venv` (numpy, sentencepiece, onnx 1.22, onnxruntime 1.28, sacrebleu)

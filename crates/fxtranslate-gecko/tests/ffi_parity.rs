@@ -23,7 +23,7 @@ use fxtranslate_gecko::{
 
 // Same layout / skip-if-absent convention the oracle tests use (paths are
 // relative to the crate manifest dir, which is crates/fxtranslate-gecko).
-const MODEL_DIR: &str = "../../../data/models/enfr";
+const MODEL_DIR: &str = "../../data/models/enfr";
 
 fn model_path(file: &str) -> std::path::PathBuf {
     Path::new(MODEL_DIR).join(file)

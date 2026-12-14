@@ -118,7 +118,7 @@ fn check(m: usize, k: usize, n: usize, seed: u64) -> bool {
     true
 }
 
-/// Set in CI (see .github/workflows/inference-rs.yml) to turn a silent scalar
+/// Set in CI (see .github/workflows/ci.yml) to turn a silent scalar
 /// fallback into a test failure: on a target we claim to accelerate, the SIMD
 /// kernel must actually be compiled and exercised, not quietly skipped.
 ///

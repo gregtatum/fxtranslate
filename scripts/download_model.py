@@ -9,11 +9,11 @@ For the given source/target languages this:
   4. Verifies the decompressed file's sha256 against the record's decompressedHash.
   5. Writes a bergamot decode config (config.{src}{trg}.yml) for translator-cli.
 
-Run via poetry so the pipeline helpers are importable:
-    PYTHONPATH=$(pwd) poetry run python -W ignore inference-rs/scripts/download_model.py en es
+Run directly:
+    poetry run python -W ignore scripts/download_model.py en es
 
 Or through the task wrapper:
-    task rs:download-model -- en es
+    task download-model -- en es
 """
 
 import argparse
@@ -24,8 +24,8 @@ from pathlib import Path
 import requests
 from zstandard import ZstdDecompressor
 
-from pipeline.common.downloads import stream_download_to_file
-from utils.common.remote_settings import get_prod_records_url
+from downloads import stream_download_to_file
+from remote_settings import get_prod_records_url
 
 CDN_ROOT = "https://firefox-settings-attachments.cdn.mozilla.net"
 # NOTE: production is the "-v2" collection. utils/common/remote_settings.py still points

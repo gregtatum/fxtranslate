@@ -1,6 +1,6 @@
 //! Remote Settings model discovery.
 //!
-//! Mirrors `inference-rs/scripts/download_model.py`: the production
+//! Mirrors `scripts/download_model.py`: the production
 //! `translations-models-v2` collection lists one record per file (model / vocab /
 //! lex / srcvocab / trgvocab) tagged with `sourceLanguage` / `targetLanguage` /
 //! `version`, each carrying a zstd attachment on the settings CDN and the

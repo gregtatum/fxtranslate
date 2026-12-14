@@ -15,11 +15,11 @@ pairs. That's the accepted "good enough" tradeoff: a single gzip stream can't be
 seeked, so we sample the prefix rather than the whole file.
 
 Usage:
-    inference-rs/scripts/sample_corpus.py en fr           # writes corpora/nllb-en-fr.txt
-    inference-rs/scripts/sample_corpus.py en es --n 1000 --max-mb 500 --seed 7
+    scripts/sample_corpus.py en fr           # writes corpora/nllb-en-fr.txt
+    scripts/sample_corpus.py en es --n 1000 --max-mb 500 --seed 7
 
 Or via the task wrapper:
-    task rs:sample-corpus -- en fr
+    task sample-corpus -- en fr
 """
 
 import argparse
@@ -74,7 +74,7 @@ def sample(
     seen_unique = set()
     considered = 0
 
-    req = urllib.request.Request(url, headers={"User-Agent": "inference-rs-sampler"})
+    req = urllib.request.Request(url, headers={"User-Agent": "fxtranslate-sampler"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         capped = CappedReader(resp, max_bytes)
         gz = gzip.GzipFile(fileobj=capped)

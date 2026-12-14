@@ -2,7 +2,7 @@
 //! SentencePiece tokenizer oracle: diff our `spm::encode` against `spm_encode`.
 //!
 //! The golden id sequences in `corpora/*.ids` are produced by the upstream
-//! `spm_encode` binary (`task rs:spm-goldens`) and committed, so this
+//! `spm_encode` binary (`task spm-goldens`) and committed, so this
 //! runs offline. We re-tokenize the same corpora with `SpmVocab` and compare
 //! full id sequences per line — an independent oracle, not a self-check.
 //!
@@ -12,10 +12,10 @@
 
 use fxtranslate::spm::SpmVocab;
 
-const VOCAB: &str = "../../../data/models/enfr/vocab.enfr.spm";
+const VOCAB: &str = "../../data/models/enfr/vocab.enfr.spm";
 // Split-vocab (CJK) pair: distinct source/target SentencePiece models.
-const ENJA_SRC: &str = "../../../data/models/enja/srcvocab.enja.spm";
-const ENJA_TRG: &str = "../../../data/models/enja/trgvocab.enja.spm";
+const ENJA_SRC: &str = "../../data/models/enja/srcvocab.enja.spm";
+const ENJA_TRG: &str = "../../data/models/enja/trgvocab.enja.spm";
 
 fn vocab() -> Option<SpmVocab> {
     if !std::path::Path::new(VOCAB).exists() {
@@ -88,7 +88,7 @@ fn nllb_corpus_matches_exactly() {
 //
 // The en-ja model ships two distinct SentencePiece models — an English source
 // vocab and a Japanese target vocab. Both must tokenize bit-identically to
-// `spm_encode`, against their own committed goldens (`task rs:spm-goldens`):
+// `spm_encode`, against their own committed goldens (`task spm-goldens`):
 // dev-en through the source vocab, a Japanese corpus through the target vocab.
 
 #[test]

@@ -16,7 +16,7 @@ threading the SSRU recurrent cell state via llama.cpp's recurrent memory):
     float greedy output for the fixed sentence. Exercises recurrent state threading across
     steps.
 
-Run via ``task rs:ggml-llama-decoder`` (builds libllama, the driver, and the GGUF first).
+Run via ``task ggml-llama-decoder`` (builds libllama, the driver, and the GGUF first).
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ _LOGITS_TOL = 1e-3  # first-step logits are O(10); 1e-3 abs is a tight graph-cor
 
 def main() -> int:
     if not _DEC.exists():
-        sys.exit(f"[validate] driver not built at {_DEC} (run: task rs:ggml-llama-decoder)")
+        sys.exit(f"[validate] driver not built at {_DEC} (run: task ggml-llama-decoder)")
     if not _MODEL.exists():
         sys.exit(f"[validate] GGUF not found at {_MODEL} (run the converter first)")
 
@@ -109,7 +109,7 @@ def main() -> int:
     else:
         print(
             "    (bare-libggml engine/GGUF not built; skipping the id comparison —\n"
-            "     run task rs:ggml-build)\n"
+            "     run task ggml-build)\n"
         )
 
     ok = gate1 and (gate2 in (True, None))

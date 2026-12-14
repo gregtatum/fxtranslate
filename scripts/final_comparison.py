@@ -2,7 +2,7 @@
 """
 Three-way apples-to-apples comparison on the SAME data and SAME model:
 
-  1. inference-rs      — the Rust engine (default fast: lean-embed + gemmology)
+  1. fxtranslate      — the Rust engine (default fast: lean-embed + gemmology)
   2. marian block-bench — the native marian-fork reference (bergamot)
   3. Firefox Wasm       — Full-Page Translations (numbers pasted from a perftest run)
 
@@ -19,7 +19,7 @@ loaded engine — the production shape). Metrics mirror Firefox's TranslationsBe
 `translation seconds` excludes model load on all three (Firefox measures
 engine-ready → done; the native tools sum per-block compute; init is measured separately).
 
-Run:  inference-rs/scripts/final_comparison.py            (en→ru, base model)
+Run:  scripts/final_comparison.py            (en→ru, base model)
 """
 
 import argparse
@@ -259,11 +259,9 @@ def main() -> None:
         needed = [ONNX_MODELS / f"encoder{suffix}", ONNX_MODELS / f"decode_step{suffix}"]
         missing = [p.name for p in needed if not p.exists()]
         if not VENV_PY.exists():
-            sys.exit(f"[final] .venv python not found at {VENV_PY} (run: task rs:onnx-export)")
+            sys.exit(f"[final] .venv python not found at {VENV_PY} (run: task onnx-export)")
         if missing:
-            hint = (
-                "task rs:onnx-quantize" if args.onnx_precision == "int8" else "task rs:onnx-export"
-            )
+            hint = "task onnx-quantize" if args.onnx_precision == "int8" else "task onnx-export"
             sys.exit(f"[final] ONNX graphs missing: {', '.join(missing)} (build them: {hint})")
         onnx_cmd = [str(VENV_PY), str(ONNX_BLOCKBENCH), "--blocks", str(blocks)]
         onnx_cmd += ["--threads", str(args.onnx_threads)]
@@ -276,9 +274,9 @@ def main() -> None:
     if args.ggml:
         gguf = GGML_MODELS / f"marian.{args.ggml_precision}.gguf"
         if not GGML_BIN.exists():
-            sys.exit(f"[final] ggml engine not built at {GGML_BIN} (build it: task rs:ggml-build)")
+            sys.exit(f"[final] ggml engine not built at {GGML_BIN} (build it: task ggml-build)")
         if not gguf.exists():
-            sys.exit(f"[final] ggml GGUF missing: {gguf} (build it: task rs:ggml-convert)")
+            sys.exit(f"[final] ggml GGUF missing: {gguf} (build it: task ggml-convert)")
         # Pre-tokenize the block corpus once (shared SPM), so the sampled process is the
         # binary alone — the fair-RSS requirement.
         ggml_pretok = tempfile.NamedTemporaryFile("w", suffix=".ids", delete=False)
@@ -305,7 +303,7 @@ def main() -> None:
         if not gguf.exists():
             sys.exit(
                 f"[final] llama GGUF missing: {gguf} (build it: "
-                f"task rs:ggml-llama-convert or python ggml/convert_marian_llama.py)"
+                f"task ggml-llama-convert or python ggml/convert_marian_llama.py)"
             )
         # Same pretokenized source ids as bare-libggml (shared SPM) — the sampled process is
         # the binary alone.
@@ -330,7 +328,7 @@ def main() -> None:
     src_tokens = None
     try:
         for i in range(args.warmup + args.runs):
-            # inference-rs (reads --blocks; no stdin)
+            # fxtranslate (reads --blocks; no stdin)
             wall, err, samples = run_sampled(engine_cmd, None, args.interval)
             spans = parse_blocks(err)
             compute_s = sum(s["encode_ms"] + s["decode_ms"] for s in spans) / 1000.0
@@ -425,7 +423,7 @@ def main() -> None:
         )
 
     onnx_tlabel = "ORT-default threads" if args.onnx_threads == 0 else f"{args.onnx_threads}t"
-    row("inference-rs (rust, fast)", rs)
+    row("fxtranslate (rust, fast)", rs)
     row("marian block-bench (native)", mar)
     if args.onnx:
         row(f"ONNX ORT ({args.onnx_precision}, {onnx_tlabel})", onx)
@@ -443,29 +441,29 @@ def main() -> None:
     rw, mw, fw = med(rs["wps"]), med(mar["wps"]), FIREFOX["words_per_second"]
     print(
         "\nspeedups (words/s):\n"
-        f"  inference-rs vs Firefox Wasm : {rw / fw:.2f}x\n"
+        f"  fxtranslate vs Firefox Wasm : {rw / fw:.2f}x\n"
         f"  marian native vs Firefox Wasm: {mw / fw:.2f}x\n"
-        f"  inference-rs vs marian native: {rw / mw:.2f}x"
+        f"  fxtranslate vs marian native: {rw / mw:.2f}x"
     )
     if args.onnx:
         ow = med(onx["wps"])
         print(
             f"  ONNX ORT vs Firefox Wasm     : {ow / fw:.2f}x\n"
-            f"  ONNX ORT vs inference-rs     : {ow / rw:.2f}x  (ONNX/rs; <1 = ONNX slower)"
+            f"  ONNX ORT vs fxtranslate     : {ow / rw:.2f}x  (ONNX/rs; <1 = ONNX slower)"
         )
     if args.ggml:
         gw = med(ggm["wps"])
         print(
             f"  ggml vs Firefox Wasm         : {gw / fw:.2f}x\n"
             f"  ggml vs marian native        : {gw / mw:.2f}x\n"
-            f"  ggml vs inference-rs         : {gw / rw:.2f}x  (ggml/rs; <1 = ggml slower)"
+            f"  ggml vs fxtranslate         : {gw / rw:.2f}x  (ggml/rs; <1 = ggml slower)"
         )
     if args.llama:
         lw = med(llm["wps"])
         print(
             f"  llama.cpp vs Firefox Wasm    : {lw / fw:.2f}x\n"
             f"  llama.cpp vs marian native   : {lw / mw:.2f}x\n"
-            f"  llama.cpp vs inference-rs    : {lw / rw:.2f}x  (llama/rs; <1 = llama slower)"
+            f"  llama.cpp vs fxtranslate    : {lw / rw:.2f}x  (llama/rs; <1 = llama slower)"
         )
         if args.ggml:
             print(
@@ -501,7 +499,7 @@ def main() -> None:
             "  - ONNX ORT caveats (read the row with these in mind):\n"
             f"    * threads: this ONNX row used {onnx_tlabel} (the native rows are always 1\n"
             "      thread). ORT multithreading trades memory (per-thread arenas) for decode\n"
-            "      speed; toggle with --onnx-threads (0 = ORT default). inference-rs is\n"
+            "      speed; toggle with --onnx-threads (0 = ORT default). fxtranslate is\n"
             "      single-threaded and memory-optimized by design.\n"
             "    * the decoder is block-batched (padded + masked, like rs/marian); the\n"
             "      encoder still runs once per sentence, so the block isn't batched fully\n"

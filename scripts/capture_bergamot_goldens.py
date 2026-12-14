@@ -16,9 +16,9 @@ Pipeline:
   2. Verify the model dir the harness reads (inference/wasm/tests/models/<pair>)
      resolves to the exact Remote-Settings artifacts (data/models/<pair>).
   3. Feed the SAME English source corpus that conformance Pass B uses
-     (inference-rs/corpora/nllb-en-fr.txt, first GOLDEN_LINES lines) through the
+     (corpora/nllb-en-fr.txt, first GOLDEN_LINES lines) through the
      engine via corpus-translate.mjs, plain text (html:false), en->fr.
-  4. Write inference-rs/artifacts/goldens/bergamot/plain/<src>-<trg>.jsonl with
+  4. Write artifacts/goldens/bergamot/plain/<src>-<trg>.jsonl with
      one {"src":..., "tgt":...} per line.
   5. Write a MODELS.lock next to the goldens recording the sha256 of every model
      file the goldens were captured against, so they are reproducible and we know
@@ -40,7 +40,7 @@ import sys
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
-CRATE_DIR = SCRIPTS_DIR.parent  # inference-rs/
+CRATE_DIR = SCRIPTS_DIR.parent  # fxtranslate/
 REPO_ROOT = CRATE_DIR.parent  # translations/
 CORPORA_DIR = CRATE_DIR / "corpora"
 GOLDEN_DIR = CRATE_DIR / "artifacts" / "goldens" / "bergamot" / "plain"

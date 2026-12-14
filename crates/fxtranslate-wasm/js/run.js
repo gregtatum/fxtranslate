@@ -14,8 +14,8 @@ const fs = require("fs");
 const path = require("path");
 const { Translator } = require("../pkg/fxtranslate_wasm.js");
 
-// Repo root is four levels up: crates/fxtranslate-wasm/js -> inference-rs -> repo.
-const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
+// Repo root is three levels up: crates/fxtranslate-wasm/js -> crates -> repo.
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const MODEL_DIR = path.join(REPO_ROOT, "data", "models", "enfr");
 
 function read(name) {

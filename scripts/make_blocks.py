@@ -13,8 +13,8 @@ reproducible across languages and Python versions, unlike `random`'s internals),
 skewed toward small (≈1–8 sentences, like real paragraphs) by taking the min of
 two draws.
 
-    inference-rs/scripts/make_blocks.py            # -> corpora/nllb-en-fr.blocks.txt (+ .sha256)
-    task rs:make-blocks
+    scripts/make_blocks.py            # -> corpora/nllb-en-fr.blocks.txt (+ .sha256)
+    task make-blocks
 """
 
 import argparse

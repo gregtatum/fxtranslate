@@ -1,9 +1,9 @@
 # Clean-room ONNX exporter (en-fr student)
 
-A from-scratch Python exporter that rebuilds the `inference-rs` en-fr student
+A from-scratch Python exporter that rebuilds the `fxtranslate` en-fr student
 translation model as ONNX graphs, verifies them against a numpy float golden and
-the production `inference-rs` int8 engine, and quantizes them to int8 for
-shipping. The `inference-rs` engine is ground truth; no external exporter is
+the production `fxtranslate` int8 engine, and quantizes them to int8 for
+shipping. The `fxtranslate` engine is ground truth; no external exporter is
 trusted. See `SPEC.md` for the full architecture (post-norm transformer encoder,
 SSRU decoder, tied embeddings, sinusoidal positional encoding baked as a constant).
 
@@ -12,7 +12,7 @@ SSRU decoder, tied embeddings, sinusoidal positional encoding baked as a constan
 ```
 float .npz  →  build ONNX (float32)  →  quantize_dynamic  →  int8 ONNX  →  ship
               └─ validate: onnx-float vs numpy-float (~1e-5) ─┘
-              └─ cross-check: numpy-float vs inference-rs int8 (argmax agree) ─┘
+              └─ cross-check: numpy-float vs fxtranslate int8 (argmax agree) ─┘
                                                           └ quality: chrF / overlap
 ```
 
@@ -34,31 +34,31 @@ confounding variable; the shipped artifact is the int8 graph.
 
 ## How to run
 
-Driven through the Taskfile (namespaced `rs:onnx-*`, like the other inference-rs tasks);
+Driven through the Taskfile (namespaced `onnx-*`, like the other fxtranslate tasks);
 run from anywhere in the repo. The first run provisions the deps into the project-local
-`.venv` (`rs:onnx-venv`) and fetches the float student model from GCS into
-`data/models/en-fr/student-finetuned/` (`rs:onnx-download-model`) — both are dependencies
+`.venv` (`onnx-venv`) and fetches the float student model from GCS into
+`data/models/en-fr/student-finetuned/` (`onnx-download-model`) — both are dependencies
 of the tasks below, so you don't call them directly, but the model download is also
 available on its own:
 
 ```sh
-task rs:onnx-download-model         # fetch the float student .npz + vocabs (auto-run below)
-task rs:onnx-export                 # build the float32 graphs from the student .npz
-task rs:onnx-translate -- "Hello."  # float translate (positional text or stdin)
-task rs:onnx-dump                   # write inference-rs reference tensors → testdata/
-task rs:onnx-validate               # Gate 2 (vs numpy) + Gate 1 (vs inference-rs)
-task rs:onnx-quantize               # → models/*.int8.onnx
-task rs:onnx-translate -- --int8 "Hello."   # int8 translate
-task rs:onnx-quality                # chrF / overlap + rough perf table
+task onnx-download-model         # fetch the float student .npz + vocabs (auto-run below)
+task onnx-export                 # build the float32 graphs from the student .npz
+task onnx-translate -- "Hello."  # float translate (positional text or stdin)
+task onnx-dump                   # write fxtranslate reference tensors → testdata/
+task onnx-validate               # Gate 2 (vs numpy) + Gate 1 (vs fxtranslate)
+task onnx-quantize               # → models/*.int8.onnx
+task onnx-translate -- --int8 "Hello."   # int8 translate
+task onnx-quality                # chrF / overlap + rough perf table
 ```
 
-`rs:onnx-quality` and `rs:onnx-dump` use the inference-rs engine as ground truth; they
+`onnx-quality` and `onnx-dump` use the fxtranslate engine as ground truth; they
 build the release oracle (`fxtranslate-oracle`) on demand. To run a script directly for
 debugging, use the same interpreter the tasks do: `../.venv/bin/python3 engine.py`.
 
 ## Validation results
 
-**Gate 1 — numpy-float vs inference-rs int8** (argmax must agree; ~1% tensor diff
+**Gate 1 — numpy-float vs fxtranslate int8** (argmax must agree; ~1% tensor diff
 expected from int8): first-step argmax `16060 == 16060` **PASS**. Encoder abs
 diff max 0.156 / mean 0.029; logits max 2.47 / mean 0.45 (consistent with int8).
 
@@ -94,8 +94,8 @@ with float ONNX as the high-quality anchor (not absolute BLEU).
 | pair | chrF | exact | token overlap |
 |---|---|---|---|
 | int8-ONNX vs float-ONNX | 98.39 | 82% | 96% |
-| inference-rs vs float-ONNX | 97.40 | 74% | 95% |
-| int8-ONNX vs inference-rs | 97.55 | 74% | 95% |
+| fxtranslate vs float-ONNX | 97.40 | 74% | 95% |
+| int8-ONNX vs fxtranslate | 97.55 | 74% | 95% |
 
 int8-ONNX tracks the float reference *more* closely (chrF 98.39) than the
 production intgemm engine does (97.40): ORT dynamic int8 is quality-competitive.
@@ -106,8 +106,8 @@ production intgemm engine does (97.40): ORT dynamic int8 is quality-competitive.
 |---|---|
 | float ONNX | 16.6 |
 | int8 ONNX | 9.8 |
-| inference-rs | 119.7 (one process for the whole batch, includes model load) |
+| fxtranslate | 119.7 (one process for the whole batch, includes model load) |
 
-Not a rigorous benchmark: ORT uses default session settings and the inference-rs
+Not a rigorous benchmark: ORT uses default session settings and the fxtranslate
 figure is a single cold-loaded process amortized over the batch. int8 ONNX is
 ~1.7x faster than float ONNX here.

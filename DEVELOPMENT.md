@@ -1,11 +1,11 @@
-# Developing inference-rs
+# Developing fxtranslate
 
-This document serves as a deeper dive compared to the [README.md](./README.md) into developing `inference-rs`. It explains how the Rust library is built, the oracle system, and the binding layers, as well as other general development standards.
+This document serves as a deeper dive compared to the [README.md](./README.md) into developing `fxtranslate`. It explains how the Rust library is built, the oracle system, and the binding layers, as well as other general development standards.
 
 ## The check gate
 
 ```sh
-task rs:check
+task check
 ```
 
 Run this after any code change. It parallelizes and schedules the tasks for the quickest wall clock time possible. These checks match what run in CI.
@@ -15,7 +15,7 @@ When run interactively it provides an ergonomic view into the tasks running. Whe
 To fix all formatting errors run:
 
 ```sh
-task rs:lint-fix
+task lint-fix
 ```
 
 ## The model is validated against a Marian oracle
@@ -26,14 +26,14 @@ For comparing fxtranslate against Marian, strict byte-equality checks break beca
 
 The Marian fork was modified to allow `task inference-build` to be built without Docker on Apple Silicon machines.
 
-The engine is validated at the **op-level** with intermediate tensors recorded from reference. It is also evaluated **end-to-end** against reference translations (`task rs:parity`).
+The engine is validated at the **op-level** with intermediate tensors recorded from reference. It is also evaluated **end-to-end** against reference translations (`task parity`).
 
 ### Recording a reference trace
 
 The C++ engine can record every intermediate tensor of one translation:
 
 ```bash
-task rs:translate-reference -- en fr --text "Hello world." --cpu-threads 1 --trace
+task translate-reference -- en fr --text "Hello world." --cpu-threads 1 --trace
 ```
 
 
@@ -66,7 +66,7 @@ The engine is built as the Rust `fxtranslate` library, and is shared across diff
 - **`fxtranslate-wasm`** Builds the wasm core library – wasm32 SIMD128 rather than native SIMD int8.
 - **`npm` Builds the CLI for use in node.js, and copies the artifacts from `fxtranslate-wasm`.
 
-Each CLI is kept in sync with a conformance test that checks that they have the same behavior byte-for-byte to stdout, stderr, and the exit code. `task rs:conformance` runs all of them, and `task rs:conformance -- --only {npm,python,rust}` narrows the check. This allows for agentic updating of the codepaths so we can ship in multiple ecosystems.
+Each CLI is kept in sync with a conformance test that checks that they have the same behavior byte-for-byte to stdout, stderr, and the exit code. `task conformance` runs all of them, and `task conformance -- --only {npm,python,rust}` narrows the check. This allows for agentic updating of the codepaths so we can ship in multiple ecosystems.
 
 ## Where each ecosystem's tasks live
 
@@ -75,19 +75,19 @@ this is only a map of which cluster to look in.
 
 | area | task cluster |
 |---|---|
-| Rust engine and CLI | `rs:test`, `rs:release`, `rs:fxtranslate` |
+| Rust engine and CLI | `test`, `release`, `fxtranslate` |
 | npm / wasm | the `npm/` package scripts — `build:wasm`, `typecheck`, `check:parity` |
-| Python | `rs:build-py`, `rs:test-py` |
-| cross-CLI conformance | `rs:conformance`, `rs:conformance-corpus` |
-| the C++ oracle | `inference-build`, `rs:translate-reference`, `rs:parity` |
-| perf and memory | `rs:perf`, `rs:kernel-micro`, `rs:spec-probe`, `rs:spec-bench` |
-| fixtures and goldens | `rs:download-model`, `rs:sample-corpus`, `rs:make-blocks`, `rs:spm-goldens`, `rs:capture-bergamot-goldens` |
-| runtime evaluations | `rs:onnx-*`, `rs:ggml-*` (see [onnx/](./onnx/README.md), [ggml/](./ggml/README.md)) |
-| lint and release | `rs:lint-black`, `rs:lint-rust`, `rs:lint-ci`, `rs:publish` |
+| Python | `build-py`, `test-py` |
+| cross-CLI conformance | `conformance`, `conformance-corpus` |
+| the C++ oracle | `inference-build`, `translate-reference`, `parity` |
+| perf and memory | `perf`, `kernel-micro`, `spec-probe`, `spec-bench` |
+| fixtures and goldens | `download-model`, `sample-corpus`, `make-blocks`, `spm-goldens`, `capture-bergamot-goldens` |
+| runtime evaluations | `onnx-*`, `ggml-*` (see [onnx/](./onnx/README.md), [ggml/](./ggml/README.md)) |
+| lint and release | `lint-black`, `lint-rust`, `lint-ci`, `publish` |
 
 ## CI
 
-[`.github/workflows/inference-rs.yml`](../.github/workflows/inference-rs.yml) runs the same `task rs:<name>` commands as `task rs:check`. In addition, per-platform checks are run in CI as well which gets additional test coverage.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the same `task <name>` commands as `task check`. In addition, per-platform checks are run in CI as well which gets additional test coverage.
 
 ## Conventions
 
@@ -95,5 +95,5 @@ this is only a map of which cluster to look in.
 - **`issues/`** holds task specs, moved to `issues/closed/` when done. Closed specs are kept because they document why something is shaped the way it is. These were used to drive agentic workflows.
 - **`artifacts/`** is entirely gitignored and holds generated output — traces, profiles, goldens. Nothing in it is a source of truth.
 - **`corpora/`** holds committed fixtures with `.sha256` companions, so a changed corpus is a visible change rather than a silently different benchmark.
-- **`scripts/`** is driven through `task`, not run directly. `statusboard.py` is shared by `rs:check` and the release publisher so the two boards read as one family.
+- **`scripts/`** is driven through `task`, not run directly. `statusboard.py` is shared by `check` and the release publisher so the two boards read as one family.
 - Comments and docs explain *why* rather than restating what the code does.

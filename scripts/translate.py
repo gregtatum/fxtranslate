@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Translate text with the Rust inference-rs engine.
+Translate text with the Rust fxtranslate engine.
 
 Resolves the downloaded model for a language pair (the same layout
 `translate_reference.py` uses), then calls the Rust CLI via `cargo run` so a
@@ -8,10 +8,10 @@ build is dispatched as needed. Text is piped over stdin, so the model is loaded
 once and each input line is translated in turn.
 
 Run directly:
-    inference-rs/scripts/translate.py en es --text "Hello world!"
+    scripts/translate.py en es --text "Hello world!"
 
 Or through the task wrapper:
-    task rs:translate -- en es --text "Hello world!"
+    task translate -- en es --text "Hello world!"
 """
 
 import argparse
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import translate_common as common
 
-# The crate root (inference-rs/) holds Cargo.toml; scripts/ is one level down.
+# The crate root (fxtranslate/) holds Cargo.toml; scripts/ is one level down.
 CRATE_DIR = Path(__file__).resolve().parent.parent
 ARTIFACTS_DIR = CRATE_DIR / "artifacts"
 
@@ -35,7 +35,7 @@ def summarize_dhat(report: Path, gmax_bytes: int | None) -> int:
     Peak heap comes from dhat's own `At t-gmax` line (authoritative — the JSON
     only stores per-site local maxima, which don't sum to the global peak). The
     top site is the allocation point holding the most bytes at its peak; we walk
-    past the allocator internals to the first `inference_rs` frame. Sanity check
+    past the allocator internals to the first `fxtranslate` frame. Sanity check
     (non-cheatable): that top site must be the Wemb embedding table
     (weights.rs) — if it ever isn't, the memory profile changed and we surface it.
     """
@@ -79,7 +79,7 @@ def main() -> None:
         action="store_true",
         help=(
             "Build with the dhat-heap feature and write a dhat JSON heap report to "
-            "inference-rs/artifacts/, plus a human summary (peak bytes, top site). "
+            "artifacts/, plus a human summary (peak bytes, top site). "
             "Off by default so normal builds stay small."
         ),
     )

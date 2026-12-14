@@ -259,12 +259,9 @@ fn find_in_dir(dir: &Path, suffix: &str) -> Option<PathBuf> {
 }
 
 /// Repo-relative path from the crate manifest dir, so the example runs regardless
-/// of the shell's working directory. Crate is at `<repo>/inference-rs/crates/fxtranslate`.
+/// of the shell's working directory. Crate is at `<repo>/crates/fxtranslate`.
 fn repo_path(rel: &str) -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    if rel.starts_with("corpora/") {
-        manifest.join("../..").join(rel)
-    } else {
-        manifest.join("../../..").join(rel)
-    }
+    // Both corpora/ and data/ live at the repository root (two levels up from the crate).
+    manifest.join("../..").join(rel)
 }

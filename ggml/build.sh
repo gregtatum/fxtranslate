@@ -11,7 +11,7 @@
 # when the source or libs are newer.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"          # inference-rs/ggml
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"          # fxtranslate/ggml
 GGML_DIR="${GGML_DIR:-$HOME/src/ggml}"
 BUILD="$HERE/build-ggml"
 LIBS="$BUILD/src"

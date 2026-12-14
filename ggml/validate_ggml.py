@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the ggml engine against the golden and the inference-rs oracle (both gates).
+"""Validate the ggml engine against the golden and the fxtranslate oracle (both gates).
 
 Mirrors onnx/validate_{numpy,onnx}.py, transitively cheat-proof against the marian oracle:
 
@@ -7,14 +7,14 @@ Mirrors onnx/validate_{numpy,onnx}.py, transitively cheat-proof against the mari
     encoder context and first-step logits to ~1e-4. Isolates graph-wiring bugs from
     quantization. This is the ggml equivalent of onnx Gate 2.
 
-  Gate 1 (int8 sanity): the Q8_0 GGUF cross-checked against the inference-rs int8 dump
+  Gate 1 (int8 sanity): the Q8_0 GGUF cross-checked against the fxtranslate int8 dump
     (onnx/testdata/inferrs_*.f32). Because Q8_0 (block-wise) and intgemm (per-tensor,
     shifted) are different int8 schemes, the bar is mutual top-K membership of the
     first-step argmax, not exact agreement — a real architecture bug would put the tokens
     nowhere near each other's top-K. We also report each int8 scheme's distance to the
     float golden (Q8_0 typically tracks float more closely than intgemm).
 
-Run via `task rs:ggml-validate` (which builds the engine and GGUFs first).
+Run via `task ggml-validate` (which builds the engine and GGUFs first).
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def _dump(model: str, src_ids: list[int]) -> tuple[np.ndarray, np.ndarray]:
     subprocess.run(
         [str(_BIN), str(_MODELS / model), "dump", *[str(i) for i in src_ids]],
         check=True,
-        cwd=_HERE.parent,  # dump writes ggml/testdata/ relative to inference-rs/
+        cwd=_HERE.parent,  # dump writes ggml/testdata/ relative to fxtranslate/
         capture_output=True,
     )
     enc = np.fromfile(_TESTDATA / "ggml_encoder.bin", dtype=np.float32).reshape(
@@ -65,7 +65,7 @@ def _stat(name: str, a: np.ndarray, b: np.ndarray) -> None:
 
 def main() -> int:
     if not _BIN.exists():
-        sys.exit(f"[validate] engine not built at {_BIN} (run: task rs:ggml-build)")
+        sys.exit(f"[validate] engine not built at {_BIN} (run: task ggml-build)")
     src_ids = tok.encode_source(_SENT)
     print(f"text:    {_SENT}\nsrc_ids: {src_ids}\n")
 
@@ -92,13 +92,13 @@ def main() -> int:
         f"{'PASS' if gate2 else 'FAIL'}\n"
     )
 
-    # --- Gate 1: Q8_0 ggml vs inference-rs int8 oracle ---
-    print("Gate 1 — ggml Q8_0 vs inference-rs int8 oracle (mutual top-K argmax):")
+    # --- Gate 1: Q8_0 ggml vs fxtranslate int8 oracle ---
+    print("Gate 1 — ggml Q8_0 vs fxtranslate int8 oracle (mutual top-K argmax):")
     enc_q, log_q = _dump("marian.q8_0.gguf", src_ids)
     meta_ok = (_INFERRS / "inferrs_logits.f32").exists()
     if not meta_ok:
-        print("    inference-rs reference not found (onnx/testdata/inferrs_*.f32).")
-        print("    Produce it with `task rs:onnx-dump`, then re-run. Skipping Gate 1.")
+        print("    fxtranslate reference not found (onnx/testdata/inferrs_*.f32).")
+        print("    Produce it with `task onnx-dump`, then re-run. Skipping Gate 1.")
         gate1 = None
     else:
         enc_r = np.fromfile(_INFERRS / "inferrs_encoder.f32", dtype="<f4").reshape(

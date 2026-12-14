@@ -10,7 +10,7 @@
 //!   # inspect a recorded trace
 //!   cargo run -- trace <trace-path> [num-records-to-print]
 //!
-//! Usually driven via `task rs:translate -- en es --text "…"`, which
+//! Usually driven via `task translate -- en es --text "…"`, which
 //! resolves the model + vocab from the downloaded config.
 
 use std::collections::BTreeMap;
@@ -37,7 +37,7 @@ static ALLOC: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 fn main() -> ExitCode {
     // The profiler must outlive the whole run: it writes its JSON on drop, at
     // the end of `main`. Output path comes from `DHAT_OUT` (translate.py points
-    // it at inference-rs/artifacts/), defaulting to dhat's own `dhat-heap.json`.
+    // it at artifacts/), defaulting to dhat's own `dhat-heap.json`.
     #[cfg(feature = "dhat-heap")]
     let _dhat = {
         let out = std::env::var("DHAT_OUT").unwrap_or_else(|_| "dhat-heap.json".into());

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Block-benchmark the ONNX engine, emitting the same `[block]` spans as the native tools.
 
-The perf harness (scripts/final_comparison.py) compares inference-rs, marian block-bench,
+The perf harness (scripts/final_comparison.py) compares fxtranslate, marian block-bench,
 and this ONNX engine on the same block corpus. Each engine loads its model once and prints
 one `[block] {...}` line per block to stderr with the per-block compute time (model load
 excluded); the harness sums those for words/s and samples RSS around the process. This makes
 the ONNX path a peer subject rather than a separate, non-comparable measurement.
 
 Each block's sentences are decoded as one lockstep batch (padded cross K/V + a source mask,
-like inference-rs and block-bench), so `decode_ms` is the batched cost. The encoder still runs
+like fxtranslate and block-bench), so `decode_ms` is the batched cost. The encoder still runs
 once per sentence, so a block isn't batched fully end to end — `encode_ms` is the summed
 per-sentence encoder cost. ORT is pinned single-threaded to match the native baselines.
 """

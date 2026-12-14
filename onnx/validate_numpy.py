@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-check numpy float reference against inference-rs int8 dumps.
+"""Cross-check numpy float reference against fxtranslate int8 dumps.
 
 Reads ``testdata/inferrs_meta.json`` + ``inferrs_encoder.f32`` +
 ``inferrs_logits.f32`` (raw little-endian float32, produced by the Rust track),
@@ -47,7 +47,7 @@ def _topk(logits: np.ndarray, k: int) -> list[int]:
 def main() -> int:
     missing = [p.name for p in (_META, _ENC, _LOGITS) if not p.exists()]
     if missing:
-        print(f"inference-rs reference files not found yet: {', '.join(missing)}")
+        print(f"fxtranslate reference files not found yet: {', '.join(missing)}")
         print("Run the Rust dump step to produce them, then re-run this script.")
         return 0
 
@@ -93,10 +93,10 @@ def main() -> int:
         print("ARGMAX PASS (exact)")
     elif mutual:
         print(
-            f"ARGMAX PASS (near-tie: numpy {np_arg} and inference-rs {rs_arg} in both top-{_TOPK})"
+            f"ARGMAX PASS (near-tie: numpy {np_arg} and fxtranslate {rs_arg} in both top-{_TOPK})"
         )
     else:
-        print(f"ARGMAX FAIL (numpy={np_arg}, inference-rs={rs_arg}, not mutually in top-{_TOPK})")
+        print(f"ARGMAX FAIL (numpy={np_arg}, fxtranslate={rs_arg}, not mutually in top-{_TOPK})")
     return 0 if agree else 1
 
 

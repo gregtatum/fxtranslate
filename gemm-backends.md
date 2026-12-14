@@ -1,6 +1,6 @@
 # int8 GEMM backends
 
-The hot path in inference-rs is one operation: the int8 affine (`int8shiftAlphaAll`) — a
+The hot path in fxtranslate is one operation: the int8 affine (`int8shiftAlphaAll`) — a
 matrix multiply of quantized activations by quantized weights. Every backend computes the
 **same** dot product; they differ only in *what integer the running total lives in*, and that
 one difference decides whether a backend is bit-exact or a (small) approximation.
@@ -29,7 +29,7 @@ bounded to ±63 (guaranteed no saturation) and *separately* characterizes the fu
 
 `gemm::backend()` reports which one is live (from the compiled shim's `xsimd::Arch::name()`).
 
-| Backend | ISA / key instruction | Accumulator | Exact vs. scalar? | Also used by | inference-rs status |
+| Backend | ISA / key instruction | Accumulator | Exact vs. scalar? | Also used by | fxtranslate status |
 |---|---|---|---|---|---|
 | **scalar** | portable Rust (`ops::intgemm_affine`) | i32 | exact — the reference | — | always present (fallback) |
 | **i8mm+neon64** | AArch64 `usdot` | i32 | **exact** | marian on ARM | **wired** — default on aarch64 |
@@ -53,7 +53,7 @@ CPU inference uses **intgemm** on x86 (not gemmology, not FBGEMM), which CPUID-d
 `AVX-512-VNNI → AVX-512BW → AVX2 → SSSE3` (`inference/marian-fork/src/3rd_party/intgemm/intgemm/intgemm.h`).
 Only the **AVX-512-VNNI** tier (`vpdpbusd`) is exact; **AVX2, SSSE3, and even AVX-512BW all
 saturate** via `maddubs`. On ARM, marian uses gemmology (i8mm / neon64), which is exact. intgemm
-and gemmology emit the *same* instructions per arch, so inference-rs matches production
+and gemmology emit the *same* instructions per arch, so fxtranslate matches production
 arch-for-arch: our AVX2 == intgemm AVX2 (saturating), our i8mm == marian ARM gemmology (exact).
 The practical divergence axis is therefore the **CPU's ISA**, not the engine — two Firefox users
 on a VNNI server vs. an AVX2 laptop already differ the same way.
@@ -88,21 +88,21 @@ would run the VNNI-compiled tests on any x86 and — since VNNI is exact — ass
 the strongest gate here; a VNNI-capable larger runner would do it on real silicon. SSE would only
 be validated if we choose to ship it. Until then those rows stay ✗ by design, not by oversight.
 
-## Why Firefox and inference-rs can disagree — it's the CPU, not the engine
+## Why Firefox and fxtranslate can disagree — it's the CPU, not the engine
 
-Firefox and inference-rs run the *same family* of kernel (native, CPU-dispatched int8 GEMM), so
+Firefox and fxtranslate run the *same family* of kernel (native, CPU-dispatched int8 GEMM), so
 on the **same CPU** they agree (modulo reduction order). They diverge when they run on CPUs with
 different accumulator behavior:
 
-- Firefox on a non-VNNI x86 (most laptops) saturates; inference-rs on x86 (AVX2) saturates too →
+- Firefox on a non-VNNI x86 (most laptops) saturates; fxtranslate on x86 (AVX2) saturates too →
   **they match**.
-- Firefox-native and inference-rs both on ARM i8mm are exact → **they match**.
-- Firefox on a saturating x86 vs. inference-rs on an exact Apple-Silicon Mac → **they differ** —
+- Firefox-native and fxtranslate both on ARM i8mm are exact → **they match**.
+- Firefox on a saturating x86 vs. fxtranslate on an exact Apple-Silicon Mac → **they differ** —
   but so do two Firefox users on a VNNI server vs. an AVX2 laptop. The split is inherent to the
   quantization scheme, not to either engine.
 
 So observed reference-translation differences trace to the **accumulator-width split by CPU ISA**
-(exact `usdot`/`vpdpbusd` vs. saturating `maddubs`), not a bug and not something inference-rs
+(exact `usdot`/`vpdpbusd` vs. saturating `maddubs`), not a bug and not something fxtranslate
 introduces — it mirrors production arch-for-arch.
 
 ## Is the shipped model biased toward saturation, or toward x86?

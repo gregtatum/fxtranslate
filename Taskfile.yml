@@ -1,17 +1,16 @@
 version: '3'
 
-# Sub-Taskfile for the Rust inference engine (inference-rs), included from the root
-# Taskfile under the `rs` namespace — tasks are invoked as `task rs:<task>` from
-# anywhere in the repo. {{.ROOT_DIR}} is the repo root, {{.TASKFILE_DIR}} is this
-# directory; paths are anchored to them so tasks work from any working directory.
+# Taskfile for fxtranslate — tasks are invoked as `task <task>` from anywhere in
+# the repo. {{.ROOT_DIR}} is the repo root, {{.TASKFILE_DIR}} is this directory
+# (same thing here); paths are anchored to them so tasks work from any working
+# directory.
 
 vars:
-  # Downloaded models, under ./data (gitignored) — shared by the C++ and Rust engines.
+  # Downloaded models, under ./data (gitignored) — shared by the C++ oracle and the
+  # Rust engine.
   MODELS_DIR: '{{.ROOT_DIR}}/data/models'
 
 tasks:
-  # A child Taskfile can't depend on a parent task, so the poetry installs the tasks
-  # below need are redeclared here.
   poetry-install-utils:
     internal: true
     dir: '{{.ROOT_DIR}}'
@@ -25,35 +24,35 @@ tasks:
       - poetry install --only black --no-root
 
   check:
-    desc: Run the inference-rs checks with concise, task-focused feedback.
+    desc: Run the fxtranslate checks with concise, task-focused feedback.
     summary: |
-      Runs the inference-rs checks in parallel with a compact live pass/fail summary.
+      Runs the fxtranslate checks in parallel with a compact live pass/fail summary.
       In a non-TTY run it stops at the first failure. Extend CHECKS in scripts/check.py.
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/check.py
 
   lint-black:
-    desc: Check the styling of the inference-rs Python code with Black.
+    desc: Check the styling of the fxtranslate Python code with Black.
     deps: [poetry-install-black]
     dir: '{{.ROOT_DIR}}'
     cmds:
-      # Scoped to this directory so inference-rs checks only its own Python; Black reads
+      # Scoped to this directory so fxtranslate checks only its own Python; Black reads
       # its config from the repo-root pyproject.toml.
       - |
         echo "poetry run black {{.TASKFILE_DIR}} --check --diff"
         if poetry run black {{.TASKFILE_DIR}} --check --diff; then
-          echo "The inference-rs Python code formatting is correct.";
+          echo "The fxtranslate Python code formatting is correct.";
         else
           echo "";
           echo "Python code formatting issues detected.";
-          echo "Run 'task rs:lint-black-fix' to fix them.";
+          echo "Run 'task lint-black-fix' to fix them.";
           echo "";
           exit 1;
         fi
 
   lint-black-fix:
-    desc: Fix the styling of the inference-rs Python code with Black.
+    desc: Fix the styling of the fxtranslate Python code with Black.
     deps: [poetry-install-black]
     dir: '{{.ROOT_DIR}}'
     cmds:
@@ -67,14 +66,14 @@ tasks:
       pulls in `net` via the CLI crate and `fast` is default, so `fxtranslate` is built
       exactly once and every feature-gated test still runs. A second `cargo test --doc`
       pass covers doctests, which nextest does not run. The oracle's real-trace parity
-      tests skip unless a trace was recorded (task rs:translate-reference -- … --trace).
+      tests skip unless a trace was recorded (task translate-reference -- … --trace).
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       # nextest is a separate binary, not part of the default toolchain — fail with an
       # install hint rather than the bare `error: no such command: nextest`.
       - |
         if ! command -v cargo-nextest >/dev/null 2>&1; then
-          echo "cargo-nextest is required by 'task rs:test' but was not found.";
+          echo "cargo-nextest is required by 'task test' but was not found.";
           echo "Install it with one of:";
           echo "  cargo binstall cargo-nextest   # prebuilt, fast";
           echo "  cargo install cargo-nextest    # from source";
@@ -84,38 +83,38 @@ tasks:
       - cargo test --workspace --doc {{.CLI_ARGS}}
 
   lint-rust:
-    desc: Check the formatting of the inference-rs Rust code with rustfmt.
+    desc: Check the formatting of the fxtranslate Rust code with rustfmt.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - |
         echo "cargo fmt --check"
         if cargo fmt --check; then
-          echo "The inference-rs Rust code formatting is correct.";
+          echo "The fxtranslate Rust code formatting is correct.";
         else
           echo "";
           echo "Rust code formatting issues detected.";
-          echo "Run 'task rs:lint-rust-fix' to fix them.";
+          echo "Run 'task lint-rust-fix' to fix them.";
           echo "";
           exit 1;
         fi
 
   lint-rust-fix:
-    desc: Fix the formatting of the inference-rs Rust code with rustfmt.
+    desc: Fix the formatting of the fxtranslate Rust code with rustfmt.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - cargo fmt {{.CLI_ARGS}}
 
   lint-fix:
-    desc: Fix all automatically fixable inference-rs lint errors. Useful before pushing.
+    desc: Fix all automatically fixable fxtranslate lint errors. Useful before pushing.
     cmds:
       - task: lint-black-fix
       - task: lint-rust-fix
 
   lint-ci:
-    desc: Fail if the GitHub CI workflow drifts from the rs:check check list.
+    desc: Fail if the GitHub CI workflow drifts from the check check list.
     summary: |
-      Cross-checks .github/workflows/inference-rs.yml against the CHECKS list in
-      scripts/check.py so `task rs:check` and CI can't silently diverge. The heavy C++
+      Cross-checks .github/workflows/ci.yml against the CHECKS list in
+      scripts/check.py so `task check` and CI can't silently diverge. The heavy C++
       inference-build is exempt (it stays local / taskcluster).
     dir: '{{.TASKFILE_DIR}}'
     cmds:
@@ -129,20 +128,20 @@ tasks:
       translator-cli decode config into data/models/{src}{trg}/.
 
       Example:
-        task rs:download-model -- en es
+        task download-model -- en es
     deps: [poetry-install-utils]
     dir: '{{.ROOT_DIR}}'
     cmds:
       - >-
-        PYTHONPATH=$(pwd) poetry run python -W ignore
+        poetry run python -W ignore
         {{.TASKFILE_DIR}}/scripts/download_model.py
         --models-dir {{.MODELS_DIR}}
         {{.CLI_ARGS}}
 
   translate:
-    desc: Translate text with the Rust inference-rs engine (greedy, int8shiftAlphaAll).
+    desc: Translate text with the Rust fxtranslate engine (greedy, int8shiftAlphaAll).
     summary: |
-      Runs the Rust engine on a downloaded model (task rs:download-model -- <src> <trg>).
+      Runs the Rust engine on a downloaded model (task download-model -- <src> <trg>).
       Text is passed with --text or piped over stdin (translated line by line). The
       lexical shortlist is off by default (it lowers quality on short inputs); --shortlist
       enables it.
@@ -153,10 +152,10 @@ tasks:
       downloaded.
 
       Examples:
-        task rs:translate -- en es --text "Hello world!"
-        task rs:translate -- en es --shortlist --text "Hello world!"
-        task rs:translate -- en ru --float32 --text "Hello world!"
-        echo "Hello world!" | task rs:translate -- en es
+        task translate -- en es --text "Hello world!"
+        task translate -- en es --shortlist --text "Hello world!"
+        task translate -- en ru --float32 --text "Hello world!"
+        echo "Hello world!" | task translate -- en es
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/translate.py {{.CLI_ARGS}}
@@ -169,12 +168,12 @@ tasks:
       tokens/second. Compare build variants with --features. Pass --samply to record a
       Firefox Profiler .json.gz under artifacts/ instead of timing (needs `samply` on PATH).
 
-      Requires the model downloaded (task rs:download-model -- <src> <trg>).
+      Requires the model downloaded (task download-model -- <src> <trg>).
 
       Examples:
-        task rs:perf -- en fr
-        task rs:perf -- en fr --features lean-embed
-        task rs:perf -- en fr --samply
+        task perf -- en fr
+        task perf -- en fr --features lean-embed
+        task perf -- en fr --samply
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/perf.py {{.CLI_ARGS}}
@@ -189,10 +188,10 @@ tasks:
       for the parity number, the C++ oracle built.
 
       Examples:
-        task rs:release
-        task rs:release -- --pair en ru
-        task rs:release -- --bloat
-        task rs:release -- --skip-validation
+        task release
+        task release -- --pair en ru
+        task release -- --bloat
+        task release -- --skip-validation
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/release_build.py {{.CLI_ARGS}}
@@ -209,7 +208,7 @@ tasks:
       --pypi-upload), and creates + pushes the fxtranslate-vX.Y.Z tag last, once every
       registry is up — so the tag never marks a half-published release.
 
-      It runs as a two-pass status board like `task rs:check`: it first probes the
+      It runs as a two-pass status board like `task check`: it first probes the
       registries + git (read-only) to render what's done vs pending, then executes the
       pending steps in order with stdout hidden, dumping the full log + a per-step healing
       hint only on failure. Status is derived from the world, never stored, so re-runs are
@@ -220,13 +219,13 @@ tasks:
       validate steps), and --watch-wheels to poll the CI-built wheel matrix to 4/4.
 
       Needs `cargo login`, `npm login`, maturin + twine, a clean tree, and should be on
-      main. See inference-rs/RELEASING.md for the full checklist.
+      main. See RELEASING.md for the full checklist.
 
       Examples:
-        task rs:publish -- --status          # probe-only board: what's done vs pending
-        task rs:publish -- patch --dry-run   # preview; changes nothing
-        task rs:publish -- patch             # release for real (or: minor / major / --set X.Y.Z)
-        task rs:publish                       # resume an in-flight release (no bump)
+        task publish -- --status          # probe-only board: what's done vs pending
+        task publish -- patch --dry-run   # preview; changes nothing
+        task publish -- patch             # release for real (or: minor / major / --set X.Y.Z)
+        task publish                       # resume an in-flight release (no bump)
     dir: '{{.TASKFILE_DIR}}'
     # Wire stdin through to the terminal: the npm publish step prompts for a 2FA
     # one-time password when the account requires it, and without this Task leaves
@@ -241,9 +240,9 @@ tasks:
       Builds and runs the fxtranslate binary. It discovers models from Remote Settings,
       downloads+caches them under the platform-specific {cache}/fxtranslate directory,
       and translates. Examples:
-        task rs:fxtranslate -- list en
-        echo "Hello world." | task rs:fxtranslate -- translate en es
-        task rs:fxtranslate -- translate en es "Hello world."
+        task fxtranslate -- list en
+        echo "Hello world." | task fxtranslate -- translate en es
+        task fxtranslate -- translate en es "Hello world."
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - cargo run --quiet --release -p fxtranslate-cli -- {{.CLI_ARGS}}
@@ -254,9 +253,9 @@ tasks:
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       # Build into a dedicated target dir (target/conformance) instead of the shared
-      # target/. This is a dev-profile build, whereas rs:test runs `cargo nextest`
+      # target/. This is a dev-profile build, whereas test runs `cargo nextest`
       # in the test profile; sharing target/ made the two invalidate and recompile
-      # each other's fxtranslate/fxtranslate-cli artifacts every time rs:check
+      # each other's fxtranslate/fxtranslate-cli artifacts every time check
       # alternated between them (~6-12s of thrash). Isolating this build keeps
       # nextest fully warm across runs. scripts/conformance.py's RUST_BIN points at
       # this same target/conformance/debug/ path.
@@ -281,13 +280,13 @@ tasks:
       `find_spec("fxtranslate")` probe resolves the module just built and the python
       binding is exercised — locally exactly as in CI, never SKIPped.
 
-      maturin is REQUIRED (like rs:build-py / rs:test-py): without it this fails with an
+      maturin is REQUIRED (like build-py / test-py): without it this fails with an
       install hint rather than silently dropping python coverage.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - |
         if ! command -v maturin >/dev/null 2>&1; then
-          echo "maturin is required by 'task rs:conformance' but was not found.";
+          echo "maturin is required by 'task conformance' but was not found.";
           echo "Install it with one of:";
           echo "  pipx install maturin       # isolated, recommended";
           echo "  pip install maturin        # into the active environment";
@@ -309,15 +308,15 @@ tasks:
       wheel; any extra args flow through to maturin.
 
       Examples:
-        task rs:build-py                 # build a wheel into target/wheels/
-        task rs:build-py -- develop      # editable install into the active venv
+        task build-py                 # build a wheel into target/wheels/
+        task build-py -- develop      # editable install into the active venv
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       # maturin is a separate tool, not confirmed installed — fail with an install
       # hint rather than the bare `command not found`.
       - |
         if ! command -v maturin >/dev/null 2>&1; then
-          echo "maturin is required by 'task rs:build-py' but was not found.";
+          echo "maturin is required by 'task build-py' but was not found.";
           echo "Install it with one of:";
           echo "  pipx install maturin       # isolated, recommended";
           echo "  pip install maturin        # into the active environment";
@@ -343,7 +342,7 @@ tasks:
     cmds:
       - |
         if ! command -v maturin >/dev/null 2>&1; then
-          echo "maturin is required by 'task rs:test-py' but was not found.";
+          echo "maturin is required by 'task test-py' but was not found.";
           echo "Install it with one of:";
           echo "  pipx install maturin       # isolated, recommended";
           echo "  pip install maturin        # into the active environment";
@@ -359,15 +358,15 @@ tasks:
       the native Python binding) against committed goldens and asserts byte-identical
       stdout/stderr/exit for help, errors, `list`, and `models list/info/rm`. Hermetic:
       a loopback records server + throwaway cache dirs, no network, no model downloads —
-      so it is fast and lives in the default `task rs:check`. Deps build the CLIs it
+      so it is fast and lives in the default `task check`. Deps build the CLIs it
       drives: the Rust binary, the npm wasm core (npm/wasm/), and the Python binding into
       a local .venv (build-py-conformance). The harness runs under .venv/bin/python3, so
       the python binding is always exercised — no venv juggling, and maturin is required.
       The Rust binary builds into a dedicated target dir (target/conformance) so its
-      dev-profile build doesn't thrash rs:test's test-profile cache in the shared
+      dev-profile build doesn't thrash test's test-profile cache in the shared
       target/ — see build-cli.
 
-      Run just one binding with, e.g., `task rs:conformance -- --only python`.
+      Run just one binding with, e.g., `task conformance -- --only python`.
 
       Regenerate goldens from the oracle with:
         scripts/conformance.py --update-goldens
@@ -385,15 +384,15 @@ tasks:
       flips; the int8 GEMM stays bit-identical). Divergences are printed so they can
       be eyeballed as benign word-choice flips.
 
-      NOT in the fast `task rs:check` / CI: it needs the real models (~150MB/pair,
+      NOT in the fast `task check` / CI: it needs the real models (~150MB/pair,
       downloaded on first use into the fxtranslate cache) and is slow — like
-      rs:parity. Build the CLIs it drives (rs:conformance builds them; or run
-      `cargo build -p fxtranslate-cli` and `task rs:build-wasm` first).
+      parity. Build the CLIs it drives (conformance builds them; or run
+      `cargo build -p fxtranslate-cli` and `task build-wasm` first).
 
       Examples:
-        task rs:conformance-corpus                 # every CLI vs the 200-line golden
-        task rs:conformance-corpus -- --limit 30   # quick slice
-        task rs:conformance-corpus -- --only npm   # just the npm binding
+        task conformance-corpus                 # every CLI vs the 200-line golden
+        task conformance-corpus -- --limit 30   # quick slice
+        task conformance-corpus -- --only npm   # just the npm binding
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/conformance_translate.py {{.CLI_ARGS}}
@@ -417,8 +416,8 @@ tasks:
       for build-spm-encode.
 
       Examples:
-        task rs:capture-bergamot-goldens                 # en->fr, 200 lines
-        task rs:capture-bergamot-goldens -- --lines 50   # quick slice
+        task capture-bergamot-goldens                 # en->fr, 200 lines
+        task capture-bergamot-goldens -- --lines 50   # quick slice
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/capture_bergamot_goldens.py {{.CLI_ARGS}}
@@ -430,7 +429,7 @@ tasks:
       (grouping only, no sentence splitting) for the block benchmark. Deterministic.
 
       Example:
-        task rs:make-blocks
+        task make-blocks
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/make_blocks.py {{.CLI_ARGS}}
@@ -439,7 +438,7 @@ tasks:
     desc: Build the upstream spm_encode binary from the vendored sentencepiece.
     summary: |
       Builds the reference tokenizer used to generate tokenizer goldens (task
-      rs:spm-goldens). marian builds only the sentencepiece static lib, so this does a
+      spm-goldens). marian builds only the sentencepiece static lib, so this does a
       standalone build with the CLI tools enabled, producing inference/build-spm/src/spm_encode.
     dir: '{{.ROOT_DIR}}'
     cmds:
@@ -453,7 +452,7 @@ tasks:
     summary: |
       Re-tokenizes each committed corpus with the reference spm_encode + the en-fr vocab
       and writes the golden ids the tokenizer oracle (tests/spm_oracle.rs) checks against.
-      Run after changing a corpus. Requires task rs:build-spm-encode and the
+      Run after changing a corpus. Requires task build-spm-encode and the
       downloaded vocab.
     dir: '{{.TASKFILE_DIR}}'
     vars:
@@ -476,19 +475,19 @@ tasks:
       under corpora/ with a sha256. The full multi-GB file is never committed.
 
       Example:
-        task rs:sample-corpus -- en fr
+        task sample-corpus -- en fr
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/sample_corpus.py {{.CLI_ARGS}}
 
   parity:
-    desc: Report greedy exact-match rate of inference-rs vs translator-cli over a corpus.
+    desc: Report greedy exact-match rate of fxtranslate vs translator-cli over a corpus.
     summary: |
       Feeds a corpus (one pre-split sentence per line) through both engines and reports
       the greedy exact-match rate plus the mismatches. Shortlist off by default (the
       production baseline); pass --shortlist to enable it on both sides.
 
-      Requires the model downloaded (task rs:download-model -- <src> <trg>) and
+      Requires the model downloaded (task download-model -- <src> <trg>) and
       the reference engine built (task inference-build).
 
       --float32 runs BOTH engines on the non-quantized conversion instead. That
@@ -496,12 +495,41 @@ tasks:
       comes back unchanged, it is not.
 
       Examples:
-        task rs:parity -- en fr
-        task rs:parity -- en es --limit 10
-        task rs:parity -- en ru --limit 25 --float32
+        task parity -- en fr
+        task parity -- en es --limit 10
+        task parity -- en ru --limit 25 --float32
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/parity.py {{.CLI_ARGS}}
+
+  inference-clean:
+    desc: Clean build artifacts from the inference directory.
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - ./inference/scripts/clean.sh
+
+  inference-build:
+    desc: Build the C++ marian reference engine natively (for oracle validation).
+    summary: |
+      Build the reference engine natively. This uses our marian-fork, which includes the
+      --int8shiftAlphaAll quantization used in production models, plus the trace-recorder
+      instrumentation the oracle parity tests read. Not part of CI — stays local / dev.
+
+      - Run the build
+        task inference-build
+        ls inference/build
+
+      - Build the tests as well
+        task inference-build -- --test
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - python3 ./inference/scripts/build.py {{.CLI_ARGS}}
+
+  inference-test:
+    desc: Run the C++ reference engine's unit tests.
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - ./inference/scripts/unit-tests.sh
 
   translate-reference:
     desc: Translate text with the reference C++ translator-cli (to validate the Rust engine against).
@@ -509,17 +537,17 @@ tasks:
       Runs the existing C++ inference engine so the Rust implementation can be validated
       against a known-good reference. Requires the engine to be built natively
       (`task inference-build`) and the model to be downloaded
-      (`task rs:download-model -- <src> <trg>`).
+      (`task download-model -- <src> <trg>`).
 
       Arguments are passed through to the script (see --help):
-        task rs:translate-reference -- --help
+        task translate-reference -- --help
 
       --float32 points it at the <pair>-f32 conversion (gemm-precision: float32),
       so the reference can be run at either precision too.
 
       Examples:
-        task rs:translate-reference -- en es --text "Hello World"
-        task rs:translate-reference -- en ru --float32 --text "Hello World"
+        task translate-reference -- en es --text "Hello World"
+        task translate-reference -- en ru --float32 --text "Hello World"
     dir: '{{.ROOT_DIR}}'
     cmds:
       # Runs from the repo root so the script's relative model/binary defaults resolve.
@@ -530,19 +558,19 @@ tasks:
 
   # ONNX export evaluation (route B of notes/15-onnx-port.md). A clean-room Python
   # converter rebuilds the en-fr student as ONNX graphs, validates them against a
-  # numpy float golden and the inference-rs engine, and quantizes to int8. Lives in
+  # numpy float golden and the fxtranslate engine, and quantizes to int8. Lives in
   # onnx/; heavier deps (onnxruntime) go in the project-local .venv, not poetry.
 
   onnx-venv:
     internal: true
     desc: Provision the .venv with the ONNX evaluation's Python dependencies.
     summary: |
-      Ensures the project-local .venv (the same one rs:conformance uses) exists and has
+      Ensures the project-local .venv (the same one conformance uses) exists and has
       the onnx/requirements.txt deps — onnx, onnxruntime, sentencepiece, sacrebleu —
       installed. They are kept out of the repo poetry env because onnxruntime is heavy
       and only this evaluation needs it. Idempotent: the pip install is skipped once the
-      deps import. Every rs:onnx-* python task depends on this, so the flow runs
-      hermetically under .venv/bin/python3, mirroring rs:conformance.
+      deps import. Every onnx-* python task depends on this, so the flow runs
+      hermetically under .venv/bin/python3, mirroring conformance.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - '[ -d .venv ] || python3 -m venv .venv'
@@ -569,10 +597,10 @@ tasks:
     dir: '{{.ROOT_DIR}}'
     # No {{.CLI_ARGS}}: the pair/version are pinned here, and CLI_ARGS is global to the
     # `task` invocation — so forwarding it would leak a parent task's args (e.g. the text
-    # from rs:onnx-translate) into this download when it runs as a dependency.
+    # from onnx-translate) into this download when it runs as a dependency.
     cmds:
       - >-
-        PYTHONPATH=$(pwd) poetry run python -W ignore
+        poetry run python -W ignore
         {{.TASKFILE_DIR}}/scripts/download_onnx_model.py
         en ru --version 3.0
         --models-dir {{.MODELS_DIR}}
@@ -581,9 +609,9 @@ tasks:
     desc: Build the float32 ONNX encoder + decode-step graphs from the student .npz.
     summary: |
       Rebuilds onnx/models/encoder.onnx and decode_step.onnx from the resolved production
-      float .npz (data/models/onnx/en-ru/, fetched by rs:onnx-download-model), with all dims
+      float .npz (data/models/onnx/en-ru/, fetched by onnx-download-model), with all dims
       read from its resolved.json modelConfig. These float graphs are the dev scaffold
-      validated by rs:onnx-validate; rs:onnx-quantize
+      validated by onnx-validate; onnx-quantize
       turns them into the shipped int8 artifact. Run this first — the other onnx tasks read
       the graphs it writes.
     deps: [onnx-venv, onnx-download-model]
@@ -596,7 +624,7 @@ tasks:
     desc: Dynamic-int8 quantize the float ONNX graphs (→ onnx/models/*.int8.onnx).
     summary: |
       Runs onnxruntime.quantization.quantize_dynamic over the float graphs to produce the
-      int8 versions and prints the size table. Needs rs:onnx-export to have run first.
+      int8 versions and prints the size table. Needs onnx-export to have run first.
     deps: [onnx-venv]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
@@ -607,35 +635,35 @@ tasks:
     summary: |
       Drives the encoder-once + greedy decode-loop engine over onnxruntime. Text is passed
       as a positional argument or piped over stdin (translated line by line); --int8
-      selects the quantized graphs. Needs rs:onnx-export (and rs:onnx-quantize for --int8).
+      selects the quantized graphs. Needs onnx-export (and onnx-quantize for --int8).
 
       Examples:
-        task rs:onnx-translate -- "Hello, world."
-        task rs:onnx-translate -- --int8 "Hello, world."
-        echo "Hello world." | task rs:onnx-translate
+        task onnx-translate -- "Hello, world."
+        task onnx-translate -- --int8 "Hello, world."
+        echo "Hello world." | task onnx-translate
     deps: [onnx-venv, onnx-download-model]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - .venv/bin/python3 onnx/engine.py {{.CLI_ARGS}}
 
   onnx-dump:
-    desc: Dump inference-rs reference tensors for the ONNX cross-check (→ onnx/testdata/).
+    desc: Dump fxtranslate reference tensors for the ONNX cross-check (→ onnx/testdata/).
     summary: |
-      Runs the int8 inference-rs engine (via the fxtranslate-oracle `dump` subcommand) on a
+      Runs the int8 fxtranslate engine (via the fxtranslate-oracle `dump` subcommand) on a
       sentence and writes the encoder context + first-step logits + metadata into
-      onnx/testdata/. These are the reference tensors rs:onnx-validate's Gate 1 checks the
-      numpy golden against — the engine is ground truth, as everywhere else in inference-rs.
+      onnx/testdata/. These are the reference tensors onnx-validate's Gate 1 checks the
+      numpy golden against — the engine is ground truth, as everywhere else in fxtranslate.
       Uses the en-ru `base` int8 model with its shared vocab — the same base v3.0 the ONNX
       graphs are built from, so the int8 reference and the float graphs pair up. Builds the
       oracle in release on demand.
 
       The int8 bin must be the base (v3.0) intgemm model at data/models/enru/ (get it with
-      `task rs:download-model -- en ru`, which currently resolves the newer base-memory
+      `task download-model -- en ru`, which currently resolves the newer base-memory
       v3.1 — see notes/16; a matching-version fetch is a follow-up).
 
       Examples:
-        task rs:onnx-dump
-        task rs:onnx-dump -- "The quick brown fox."
+        task onnx-dump
+        task onnx-dump -- "The quick brown fox."
     deps: [onnx-download-model]
     dir: '{{.TASKFILE_DIR}}'
     vars:
@@ -647,13 +675,13 @@ tasks:
       - cargo run --quiet --release -p fxtranslate-oracle -- dump {{.MODEL}} {{.SRC_SPM}} {{.TRG_SPM}} "{{.TEXT}}"
 
   onnx-validate:
-    desc: Validate the ONNX graphs — numeric gate vs numpy + cross-check vs inference-rs.
+    desc: Validate the ONNX graphs — numeric gate vs numpy + cross-check vs fxtranslate.
     summary: |
       Runs both feasibility gates from notes/15. Gate 2 (validate_onnx.py): every ONNX
       tensor vs the numpy float golden within 1e-4, plus end-to-end string match. Gate 1
-      (validate_numpy.py): the numpy golden vs the inference-rs int8 reference tensors
-      (argmax must agree; ~1% tensor diff is expected int8 noise). Needs rs:onnx-export;
-      Gate 1 also needs rs:onnx-dump to have written onnx/testdata/ (it is skipped with a
+      (validate_numpy.py): the numpy golden vs the fxtranslate int8 reference tensors
+      (argmax must agree; ~1% tensor diff is expected int8 noise). Needs onnx-export;
+      Gate 1 also needs onnx-dump to have written onnx/testdata/ (it is skipped with a
       hint if those are missing).
     deps: [onnx-venv, onnx-download-model]
     dir: '{{.TASKFILE_DIR}}'
@@ -662,29 +690,29 @@ tasks:
       - .venv/bin/python3 onnx/validate_numpy.py
 
   onnx-perf:
-    desc: Apples-to-apples block perf — ONNX vs inference-rs vs marian vs Firefox.
+    desc: Apples-to-apples block perf — ONNX vs fxtranslate vs marian vs Firefox.
     summary: |
       Runs scripts/final_comparison.py with the ONNX engine added as a fourth subject:
-      the same Frankenstein block corpus and the same en-ru base model through inference-rs
+      the same Frankenstein block corpus and the same en-ru base model through fxtranslate
       (rust), marian block-bench (native), and the ONNX engine (onnx/blockbench.py under
       .venv), plus the pasted Firefox Wasm perftest numbers. Reports words/s, tokens/s,
       translate s, init ms, and settled/peak RSS per engine, model load excluded, ORT pinned
       single-threaded. --onnx-precision float benchmarks the float graphs instead of int8.
 
       Prerequisites (the script errors with a hint if any are missing):
-        - ONNX graphs built: task rs:onnx-quantize (int8) — chains export + download-model
+        - ONNX graphs built: task onnx-quantize (int8) — chains export + download-model
         - block-bench built: task inference-build
-        - en-ru base v3.0 intgemm model: task rs:download-model -- en ru --version 3.0
+        - en-ru base v3.0 intgemm model: task download-model -- en ru --version 3.0
 
       ONNX threading is a toggle: --onnx-threads 1 (default) is single-threaded and comparable
       to the native rows; --onnx-threads 0 uses ORT's default multithreaded pool (faster decode,
-      more memory — inference-rs is single-threaded and memory-optimized by design).
+      more memory — fxtranslate is single-threaded and memory-optimized by design).
 
       Examples:
-        task rs:onnx-perf
-        task rs:onnx-perf -- --onnx-threads 0        # ORT multithreaded
-        task rs:onnx-perf -- --onnx-precision float
-        task rs:onnx-perf -- --runs 6
+        task onnx-perf
+        task onnx-perf -- --onnx-threads 0        # ORT multithreaded
+        task onnx-perf -- --onnx-precision float
+        task onnx-perf -- --runs 6
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/final_comparison.py --onnx {{.CLI_ARGS}}
@@ -716,7 +744,7 @@ tasks:
     desc: Convert the float student .npz to GGUF (float scaffold + Q8_0 shipped artifact).
     summary: |
       Rebuilds ggml/models/marian.{float,q8_0}.gguf from the resolved production float .npz
-      (data/models/onnx/en-ru/, fetched by rs:onnx-download-model) via ggml/convert_marian_gguf.py,
+      (data/models/onnx/en-ru/, fetched by onnx-download-model) via ggml/convert_marian_gguf.py,
       reusing onnx/model_npz.py. The float file (F32 linears) is the Gate-2 dev scaffold; the
       Q8_0 file is the measured/shipped artifact. Prints the size table.
     deps: [ggml-venv, onnx-download-model]
@@ -730,14 +758,14 @@ tasks:
       Runs ggml/convert_spm_gguf.py for each reference .spm (en-fr, en-ja src/trg, en-ru),
       writing ggml/models/<name>.vocab.gguf: the SentencePiece piece list + scores + types,
       the precompiled_charsmap, and the whitespace flags, under general.architecture=t5 so
-      llama.cpp loads it via the UGM tokenizer in --vocab-only mode. Feeds rs:ggml-tok-parity.
+      llama.cpp loads it via the UGM tokenizer in --vocab-only mode. Feeds ggml-tok-parity.
     deps: [ggml-venv]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
-      - .venv/bin/python3 ggml/convert_spm_gguf.py enfr     ../data/models/enfr/vocab.enfr.spm
-      - .venv/bin/python3 ggml/convert_spm_gguf.py enja-src ../data/models/enja/srcvocab.enja.spm
-      - .venv/bin/python3 ggml/convert_spm_gguf.py enja-trg ../data/models/enja/trgvocab.enja.spm
-      - .venv/bin/python3 ggml/convert_spm_gguf.py enru     ../data/models/onnx/en-ru/vocab.spm
+      - .venv/bin/python3 ggml/convert_spm_gguf.py enfr     data/models/enfr/vocab.enfr.spm
+      - .venv/bin/python3 ggml/convert_spm_gguf.py enja-src data/models/enja/srcvocab.enja.spm
+      - .venv/bin/python3 ggml/convert_spm_gguf.py enja-trg data/models/enja/trgvocab.enja.spm
+      - .venv/bin/python3 ggml/convert_spm_gguf.py enru     data/models/onnx/en-ru/vocab.spm
 
   ggml-tok-parity:
     desc: Tokenizer gate — llama.cpp UGM tokenizer vs the Marian SentencePiece oracle, byte-exact.
@@ -745,7 +773,7 @@ tasks:
       Runs ggml/tokenizer_parity.py: for each (vocab GGUF, corpus, golden) it tokenizes every
       line with llama-tokenize (vocab-only, no bos/eos) and diffs the ids against the upstream
       spm_encode goldens (en-fr, en-ja) or the shipping spm.rs reference (en-ru). PASS = 100%
-      exact on all corpora. Needs the vocab GGUFs (rs:ggml-convert-vocab) and llama-tokenize
+      exact on all corpora. Needs the vocab GGUFs (ggml-convert-vocab) and llama-tokenize
       built on branch marian-arch (set LLAMA_TOKENIZE, default ~/src/llama.cpp/build/bin).
     deps: [ggml-venv]
     dir: '{{.TASKFILE_DIR}}'
@@ -756,23 +784,23 @@ tasks:
     desc: Translate text through the ggml engine (tokenize -> binary decode -> detokenize).
     summary: |
       Drives ggml/marian_ggml decode over the shared SPM. Text is a positional arg or stdin;
-      --float selects the float GGUF (default Q8_0). Needs rs:ggml-build and rs:ggml-convert.
+      --float selects the float GGUF (default Q8_0). Needs ggml-build and ggml-convert.
 
       Examples:
-        task rs:ggml-translate -- "Hello, world."
-        task rs:ggml-translate -- --float "Hello, world."
-        echo "Hello world." | task rs:ggml-translate
+        task ggml-translate -- "Hello, world."
+        task ggml-translate -- --float "Hello, world."
+        echo "Hello world." | task ggml-translate
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - .venv/bin/python3 ggml/translate.py {{.CLI_ARGS}}
 
   ggml-validate:
-    desc: Both gates — ggml FLOAT vs numpy golden (Gate 2), Q8_0 vs inference-rs int8 (Gate 1).
+    desc: Both gates — ggml FLOAT vs numpy golden (Gate 2), Q8_0 vs fxtranslate int8 (Gate 1).
     summary: |
       Runs ggml/validate_ggml.py: Gate 2 checks the float graph against the numpy_ref golden
-      (~1e-4, isolates graph bugs); Gate 1 cross-checks the Q8_0 graph against the inference-rs
-      int8 dump (mutual top-K argmax; needs onnx/testdata/inferrs_*.f32 from `task rs:onnx-dump`,
-      else Gate 1 is skipped). Needs rs:ggml-build and rs:ggml-convert.
+      (~1e-4, isolates graph bugs); Gate 1 cross-checks the Q8_0 graph against the fxtranslate
+      int8 dump (mutual top-K argmax; needs onnx/testdata/inferrs_*.f32 from `task onnx-dump`,
+      else Gate 1 is skipped). Needs ggml-build and ggml-convert.
     deps: [ggml-venv]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
@@ -806,7 +834,7 @@ tasks:
     summary: |
       Runs ggml/validate_llama_encoder.py: feeds the fixed sentence's exact source ids
       through marian_encoder_dump and diffs the encoder context against numpy_ref.encode to
-      abs max < 1e-4. Needs rs:ggml-llama-build and rs:ggml-llama-convert.
+      abs max < 1e-4. Needs ggml-llama-build and ggml-llama-convert.
     deps: [ggml-venv]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
@@ -819,8 +847,8 @@ tasks:
       driver: llama_encode -> greedy llama_decode, threading the SSRU cell state via llama.cpp's
       recurrent memory). Gate 1: first-step float logits vs numpy_ref (< 1e-3, argmax match).
       Gate 2: end-to-end greedy output ids vs bare-libggml float (id-identical). Needs
-      rs:ggml-llama-build, rs:ggml-llama-convert, and (for Gate 2) the bare-libggml engine
-      + GGUF (rs:ggml-build/convert).
+      ggml-llama-build, ggml-llama-convert, and (for Gate 2) the bare-libggml engine
+      + GGUF (ggml-build/convert).
     deps: [ggml-venv]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
@@ -842,23 +870,23 @@ tasks:
       - .venv/bin/python3 ggml/quality_llama_decoder.py {{.CLI_ARGS}}
 
   ggml-perf:
-    desc: Apples-to-apples block perf — ggml vs inference-rs vs marian vs Firefox.
+    desc: Apples-to-apples block perf — ggml vs fxtranslate vs marian vs Firefox.
     summary: |
       Runs scripts/final_comparison.py with the ggml engine added as a subject: the same
-      Frankenstein block corpus and en-ru base model through inference-rs (rust), marian
+      Frankenstein block corpus and en-ru base model through fxtranslate (rust), marian
       block-bench (native), and ggml/marian_ggml (Q8_0, compiled binary — a fair RSS peer,
       unlike the Python+ORT ONNX row). Single-threaded to match the native rows.
       --ggml-precision float benchmarks the float GGUF; --ggml-threads N sets ggml CPU threads.
 
       Prerequisites (the script errors with a hint if any are missing):
-        - ggml engine + GGUFs: task rs:ggml-build && task rs:ggml-convert
+        - ggml engine + GGUFs: task ggml-build && task ggml-convert
         - block-bench built: task inference-build
-        - en-ru base v3.0 intgemm model: task rs:download-model -- en ru --version 3.0
+        - en-ru base v3.0 intgemm model: task download-model -- en ru --version 3.0
 
       Examples:
-        task rs:ggml-perf
-        task rs:ggml-perf -- --ggml-precision float
-        task rs:ggml-perf -- --onnx        # add the ONNX row too (full 5-way)
+        task ggml-perf
+        task ggml-perf -- --ggml-precision float
+        task ggml-perf -- --onnx        # add the ONNX row too (full 5-way)
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/scripts/final_comparison.py --ggml {{.CLI_ARGS}}
@@ -868,7 +896,7 @@ tasks:
     summary: |
       Times PreparedB::matmul_into (int matmul + dequant + bias) at the exact shapes the engine
       runs — m=1..4 decoder, m=64/256 encoder, k=512, n up to 32000 — and prints GFLOP/s. Pairs
-      with rs:onnx-kernel-micro (ORT MatMulInteger) to isolate the kernel from the graph. See
+      with onnx-kernel-micro (ORT MatMulInteger) to isolate the kernel from the graph. See
       notes/17.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
@@ -883,7 +911,7 @@ tasks:
       run-length distribution, and simulated tokens/round A(K) + predicted decode speedup for
       several guess lengths K, with a GO/STOP verdict against the 70% threshold. No speculative
       code runs; this measures the ceiling only. Needs data/models/enfr/.
-      Args pass through, e.g. `task rs:spec-probe -- --limit 100 --proj-frac 0.75`.
+      Args pass through, e.g. `task spec-probe -- --limit 100 --proj-frac 0.75`.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - cargo run --quiet --release --example acceptance_probe --features fast -p fxtranslate -- {{.CLI_ARGS}}
@@ -896,13 +924,13 @@ tasks:
       whole corpus, then reports words/s for each and the speedup per guess length K. Model load
       excluded (times the per-block greedy_batch* compute, like final_comparison.py). Defaults to
       en-fr; for the comparison-table workload point it at en-ru + the Frankenstein blocks:
-      `FXTRANSLATE_MODEL_DIR=data/models/enru task rs:spec-bench -- --corpus inference-rs/corpora/frankenstein-en.blocks.txt`.
+      `FXTRANSLATE_MODEL_DIR=data/models/enru task spec-bench -- --corpus corpora/frankenstein-en.blocks.txt`.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - cargo run --quiet --release --example speculative_bench --features fast -p fxtranslate -- {{.CLI_ARGS}}
 
   onnx-kernel-micro:
-    desc: Microbench ORT MatMulInteger (MLAS) at the same shapes as rs:kernel-micro.
+    desc: Microbench ORT MatMulInteger (MLAS) at the same shapes as kernel-micro.
     summary: |
       Single-threaded ORT MatMulInteger GFLOP/s at the decoder/encoder shapes, the MLAS side of
       the kernel comparison in notes/17. Caveat: includes per-run dispatch + int32 output
@@ -913,12 +941,12 @@ tasks:
       - .venv/bin/python3 onnx/kernel_micro.py
 
   onnx-quality:
-    desc: Quality + rough perf of the ONNX engines vs inference-rs over a corpus.
+    desc: Quality + rough perf of the ONNX engines vs fxtranslate over a corpus.
     summary: |
       Translates ~50 varied English sentences through float ONNX, int8 ONNX, and the
-      inference-rs int8 engine, and reports chrF / exact-match / token-overlap for each
+      fxtranslate int8 engine, and reports chrF / exact-match / token-overlap for each
       engine pair (float ONNX is the anchor) plus indicative per-sentence wall-clock. Needs
-      rs:onnx-export + rs:onnx-quantize, and the oracle binary
+      onnx-export + onnx-quantize, and the oracle binary
       (cargo build --release -p fxtranslate-oracle).
     deps: [onnx-venv, onnx-download-model]
     dir: '{{.TASKFILE_DIR}}'

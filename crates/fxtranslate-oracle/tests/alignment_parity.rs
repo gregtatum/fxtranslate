@@ -23,9 +23,9 @@ use fxtranslate::shortlist::Shortlist;
 use fxtranslate::trace::Trace;
 use fxtranslate_oracle::compare::{compare_f32, Tolerance};
 
-const MODEL: &str = "../../../data/models/enfr/model.enfr.intgemm.alphas.bin";
-const VOCAB: &str = "../../../data/models/enfr/vocab.enfr.spm";
-const SHORTLIST: &str = "../../../data/models/enfr/lex.50.50.enfr.s2t.bin";
+const MODEL: &str = "../../data/models/enfr/model.enfr.intgemm.alphas.bin";
+const VOCAB: &str = "../../data/models/enfr/vocab.enfr.spm";
+const SHORTLIST: &str = "../../data/models/enfr/lex.50.50.enfr.s2t.bin";
 const TRACE_PATH: &str = "../../artifacts/enfr.trace";
 /// The traced source sentence (see `real_trace.rs`).
 const TRACE_TEXT: &str = "Hello world.";
@@ -74,7 +74,7 @@ fn trace_last_layer_head0(trace: &Trace) -> Vec<Vec<f32>> {
 fn alignment_matches_trace_soft_and_argmax() {
     let Some(engine) = engine() else { return };
     if !std::path::Path::new(TRACE_PATH).exists() {
-        eprintln!("skipping alignment parity: {TRACE_PATH} absent (record with task rs:translate-reference -- en fr --text \"Hello world.\" --cpu-threads 1 --trace)");
+        eprintln!("skipping alignment parity: {TRACE_PATH} absent (record with task translate-reference -- en fr --text \"Hello world.\" --cpu-threads 1 --trace)");
         return;
     }
     let trace = Trace::load(TRACE_PATH).expect("trace parses");

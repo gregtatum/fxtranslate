@@ -1,30 +1,24 @@
-name: inference-rs
+name: ci
 
-# CI for the inference-rs Rust engine.
+# CI for fxtranslate.
 #
-# Each job runs the same `task rs:<name>` that `task rs:check` runs locally (the
-# CHECKS list in inference-rs/scripts/check.py), so the Taskfile stays the single
-# source of truth for *how* each check runs and CI only declares *which* ones and
+# Each job runs the same `task <name>` that `task check` runs locally (the
+# CHECKS list in scripts/check.py), so the Taskfile stays the single source of
+# truth for *how* each check runs and CI only declares *which* ones and
 # installs the tools each needs. The `lint-ci` job guards the two against drift.
 #
 # inference-build (the C++ marian reference engine) is intentionally NOT built
 # here — it stays in local dev / taskcluster. It is listed as CI-exempt in
-# inference-rs/scripts/lint_ci.py.
+# scripts/lint_ci.py.
 
 on:
   push:
-    branches: [inference-rs, main]
-    paths:
-      - 'inference-rs/**'
-      - '.github/workflows/inference-rs.yml'
+    branches: [main]
   pull_request:
-    paths:
-      - 'inference-rs/**'
-      - '.github/workflows/inference-rs.yml'
 
 # Cancel superseded runs on the same ref (e.g. rapid pushes to a PR branch).
 concurrency:
-  group: inference-rs-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -42,7 +36,7 @@ jobs:
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: task rs:lint-ci
+      - run: task lint-ci
 
   lint-rust:
     runs-on: ubuntu-latest
@@ -55,7 +49,7 @@ jobs:
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: task rs:lint-rust
+      - run: task lint-rust
 
   lint-black:
     runs-on: ubuntu-latest
@@ -64,14 +58,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      # `task rs:lint-black` runs `poetry install --only black`; poetry must be on PATH.
+      # `task lint-black` runs `poetry install --only black`; poetry must be on PATH.
       - name: Install Poetry
         run: pipx install poetry
       - uses: arduino/setup-task@v2
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: task rs:lint-black
+      - run: task lint-black
 
   test:
     # Run the workspace tests on both SIMD arches: ARM exercises the gemmology
@@ -97,9 +91,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: inference-rs
-      # `task rs:test` drives the workspace tests through cargo-nextest; install the
+      # `task test` drives the workspace tests through cargo-nextest; install the
       # prebuilt binary (no compile) so the runner has it before the test step.
       - uses: taiki-e/install-action@v2
         with:
@@ -113,11 +105,10 @@ jobs:
       - name: Probe CPU int8 features
         if: matrix.label == 'x86-avx2'
         run: grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx2|avx512|vnni|^sse' | sort -u | paste -sd' ' -
-      - run: task rs:test
+      - run: task test
       # Surface the kernel that actually ran (i8mm+neon64 / avx2) in the log, as
       # positive proof rather than just the absence of a failure.
       - name: Report gemm SIMD backend
-        working-directory: inference-rs
         run: >-
           cargo test -p fxtranslate --features fast --test gemm_parity
           simd_backend_is_live_when_required -- --nocapture --exact
@@ -130,7 +121,6 @@ jobs:
       # is proven live, not skipped. Model-dependent Option-B parity skips without a
       # model, as elsewhere.
       - name: Test threading features (Option A intra-op pool + Option B build)
-        working-directory: inference-rs
         env:
           FXT_GEMM_THREADS: '4'
         run: >-
@@ -143,14 +133,14 @@ jobs:
     # goldens for the interface (help/errors/list/models). Hermetic — a loopback
     # records server + throwaway cache dirs, no network, no model downloads — so it
     # runs here. Pass B (corpus translation parity) needs real models and stays out
-    # of CI (like rs:parity); run it locally with `task rs:conformance-corpus`.
+    # of CI (like parity); run it locally with `task conformance-corpus`.
     #
     # The task's deps build the three CLIs it drives: the Rust binary (cargo), the
     # npm wasm core (wasm-pack --target nodejs), and the Python binding (maturin
     # develop into this job's python), so this job installs the wasm32 target,
     # wasm-pack, node, python + maturin, and task. This stays the single
-    # `task rs:conformance` invocation lint_ci.py matches — the python setup is just
-    # tools the task's build-py-conformance dep needs, not a new rs: job.
+    # `task conformance` invocation lint_ci.py matches — the python setup is just
+    # tools the task's build-py-conformance dep needs, not a new  job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -158,8 +148,6 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: inference-rs
       - uses: jetli/wasm-pack-action@v0.4.0
       - uses: actions/setup-node@v4
         with:
@@ -182,7 +170,7 @@ jobs:
           echo "VIRTUAL_ENV=$PWD/.venv-conformance" >> "$GITHUB_ENV"
           echo "$PWD/.venv-conformance/bin" >> "$GITHUB_PATH"
           .venv-conformance/bin/pip install --upgrade pip maturin
-      - run: task rs:conformance
+      - run: task conformance
 
   test-portable:
     # The "runs everywhere" contract: the pure-Rust scalar kernel must build with
@@ -197,11 +185,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: inference-rs
       # `net` is added so the model-management tests (packaging.rs) compile; it is
       # pure-Rust (ureq/rustls), so the "no C++ toolchain" contract this job guards
       # still holds — only `portable`/gemmology decide the kernel, which stays scalar.
       - name: Test the portable scalar kernel
-        working-directory: inference-rs
         run: cargo test -p fxtranslate --features fast,portable,net -- --nocapture

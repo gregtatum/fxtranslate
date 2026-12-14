@@ -5,9 +5,9 @@ Runs ``encoder.onnx`` once to produce the encoder context and the folded
 per-decoder-layer cross-attention K/V, then loops ``decode_step.onnx`` — feeding
 back the SSRU state and a precomputed positional-encoding vector each step —
 until EOS. The generation loop lives here in the driver, not inside the graph
-(no ONNX Loop/Scan), exactly as ``numpy_ref`` and the ``inference-rs`` engine do.
+(no ONNX Loop/Scan), exactly as ``numpy_ref`` and the ``fxtranslate`` engine do.
 
-Usually driven via ``task rs:onnx-translate -- --int8 "…"``, which translates a
+Usually driven via ``task onnx-translate -- --int8 "…"``, which translates a
 positional argument or reads stdin line by line; ``--int8`` selects the quantized
 graphs.
 """
@@ -42,7 +42,7 @@ class Engine:
         # threads > 0 pins ORT's intra-op parallelism to that many threads; threads == 0 leaves
         # ORT's default (a thread pool sized to the machine — the multithreaded config). Default
         # 1 so perf numbers are comparable to the single-threaded native rs/marian baselines; set
-        # 0 to measure the speed/memory tradeoff of ORT multithreading (inference-rs is
+        # 0 to measure the speed/memory tradeoff of ORT multithreading (fxtranslate is
         # single-threaded and memory-optimized on purpose). See notes/16.
         opts = ort.SessionOptions()
         if threads > 0:

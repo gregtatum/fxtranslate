@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "fxtranslate"
+version = "0.5.1"
+description = "Dev tooling for the fxtranslate Rust inference engine."
+authors = []
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.10"
+
+[tool.poetry.group.black.dependencies]
+black = "^23.7.0"
+
+# This install group is for running scripts/ (model download, perf, parity, etc).
+# onnx/ and ggml/ manage their own separate venvs via requirements.txt.
+[tool.poetry.group.utils.dependencies]
+requests = "^2.26.0"
+zstandard = "^0.22.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 99
+extend-exclude = "/(inference/marian-fork|inference/3rd_party)"

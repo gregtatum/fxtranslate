@@ -28,10 +28,9 @@ const { Builder } = require("selenium-webdriver");
 const firefox = require("selenium-webdriver/firefox");
 
 const CRATE_DIR = path.resolve(__dirname, "..");
-const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", ".."); // /Users/.../translations
-const INFERENCE_ROOT = path.resolve(__dirname, "..", "..", ".."); // /Users/.../translations/inference-rs
-const PAGE_PATH = "/inference-rs/crates/fxtranslate-wasm/web/index.html";
-const DEFAULT_CORPUS = path.join(INFERENCE_ROOT, "corpora", "nllb-en-fr.blocks.txt");
+const REPO_ROOT = path.resolve(__dirname, "..", "..", ".."); // repo root
+const PAGE_PATH = "/crates/fxtranslate-wasm/web/index.html";
+const DEFAULT_CORPUS = path.join(REPO_ROOT, "corpora", "nllb-en-fr.blocks.txt");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",

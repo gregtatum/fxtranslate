@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Shared presentation layer for the inference-rs status boards.
+Shared presentation layer for the fxtranslate status boards.
 
-Both `task rs:check` and the publish orchestrator render the same visual
+Both `task check` and the publish orchestrator render the same visual
 language: hidden stdout, a compact live-updating tree grouped into sections with
 ✓/x/·/• glyphs and per-group wall-time, and a full captured-log dump only for
 failures. That rendering lives here so the two callers stay byte-for-byte

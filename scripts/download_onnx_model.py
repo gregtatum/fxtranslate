@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Resolve and download the float student model behind a *production* Firefox translation
-model, for the clean-room ONNX converter (inference-rs/onnx/).
+model, for the clean-room ONNX converter (onnx/).
 
 The converter reads the pre-quantization float checkpoint (`final.model.npz.best-chrf.npz`
 from the `student-finetuned/` training stage). That is not on Remote Settings — RS ships
@@ -24,11 +24,11 @@ ship byte-count-identical quantized bins with different contents):
      md5-verified against the object listing, into `{models-dir}/onnx/{pair}/`, and write a
      `resolved.json` that records the provenance and the `modelConfig` the converter reads.
 
-Run via poetry so the RS/download helpers are importable:
-    PYTHONPATH=$(pwd) poetry run python -W ignore inference-rs/scripts/download_onnx_model.py en ru
+Run directly:
+    poetry run python -W ignore scripts/download_onnx_model.py en ru
 
-Or through the task wrapper (a dependency of the model-reading rs:onnx-* tasks):
-    task rs:onnx-download-model
+Or through the task wrapper (a dependency of the model-reading onnx-* tasks):
+    task onnx-download-model
 """
 
 import argparse
@@ -39,8 +39,8 @@ from pathlib import Path
 
 import requests
 
-from pipeline.common.downloads import stream_download_to_file
-from utils.common.remote_settings import get_prod_records_url
+from downloads import stream_download_to_file
+from remote_settings import get_prod_records_url
 
 # Public read bucket for released/production models (see artifacts/marian-mac/model-registry.md).
 BUCKET = "moz-fx-translations-data--303e-prod-translations-data"
@@ -272,7 +272,7 @@ def main() -> None:
 
     print(
         f"\nDone. {pair} {arch} (RS v{rs_version}) float model in {dest_dir}\n"
-        f"  Build the ONNX graphs with: task rs:onnx-export"
+        f"  Build the ONNX graphs with: task onnx-export"
     )
 
 

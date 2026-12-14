@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Corpus A/B parity: inference-rs vs the reference translator-cli.
+Corpus A/B parity: fxtranslate vs the reference translator-cli.
 
 Feeds a corpus (one pre-split sentence per line) through both engines and
 reports the greedy exact-match rate plus the mismatches. Both engines run with
@@ -12,19 +12,19 @@ launches, not two per sentence.
 
 A pair with no direct model (e.g. `es fr`) is compared as a PIVOT through English
 (`es → en → fr`): each engine runs both legs and — crucially — feeds its OWN
-intermediate into leg 2 (inference-rs's English into inference-rs's `en → fr`,
+intermediate into leg 2 (fxtranslate's English into fxtranslate's `en → fr`,
 marian's into marian's). That keeps the check non-tautological: it exercises leg 2
 on machine-English (out of the dev-corpus distribution) and confirms our pivot
 orchestration — the detokenized text handed between legs — matches the reference's
 end to end, not just each leg in isolation.
 
 Usage:
-    inference-rs/scripts/parity.py en fr
-    inference-rs/scripts/parity.py es fr           # pivots es → en → fr
-    inference-rs/scripts/parity.py en es --corpus path/to/corpus.txt --limit 50
+    scripts/parity.py en fr
+    scripts/parity.py es fr           # pivots es → en → fr
+    scripts/parity.py en es --corpus path/to/corpus.txt --limit 50
 
 Or via the task wrapper:
-    task rs:parity -- en fr
+    task parity -- en fr
 """
 
 import argparse

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Performance harness for the Rust inference-rs engine, cross-compared with the
+Performance harness for the Rust fxtranslate engine, cross-compared with the
 marian-fork reference (translator-cli).
 
 Each *run* processes the whole corpus through one already-loaded model, matching
@@ -12,14 +12,14 @@ report the median and spread across runs.
   timing (default): translate a corpus with both engines and report, per engine:
     wall-clock seconds for the whole corpus and sentences/second (the fair
     cross-engine metric — both do the same one-off-per-sentence work on the same
-    input). For inference-rs we additionally report TTFT and decode tok/s from
+    input). For fxtranslate we additionally report TTFT and decode tok/s from
     the CLI's per-sentence `[timing]` spans. `--no-baseline` skips translator-cli.
 
   --samply: record Firefox Profiler `.json.gz` profiles of BOTH baselines
-    (inference-rs and the marian reference) into artifacts/ for side-by-side hot-
+    (fxtranslate and the marian reference) into artifacts/ for side-by-side hot-
     path comparison. Combine with --blocks to profile the block-batched path;
     otherwise the one-off path is profiled (corpus repeated `--samply-loops`
-    times for samples). `--no-baseline` records inference-rs only.
+    times for samples). `--no-baseline` records fxtranslate only.
 
 Fair-comparison notes: the release binary is pre-built so the build is excluded
 from timing; both engines run single-threaded;
@@ -39,18 +39,18 @@ these numbers get peer-reviewed by low-context readers.
 A pair with no direct model (e.g. `es fr`) is timed as a PIVOT through English
 (`es → en → fr`): the corpus is translated leg 1, its output fed through leg 2,
 and per-leg plus end-to-end wall / sent-per-sec are reported. Both legs must be
-downloaded (`task rs:download-model -- es en`, `-- en fr`). `--pivot <hub>` picks
+downloaded (`task download-model -- es en`, `-- en fr`). `--pivot <hub>` picks
 a different hub; `--samply`/`--blocks` aren't supported for pivots (profile each
 leg directly).
 
 Run directly:
-    inference-rs/scripts/perf.py en fr
-    inference-rs/scripts/perf.py es fr                     # pivots es → en → fr
-    inference-rs/scripts/perf.py en fr --features lean-embed
-    inference-rs/scripts/perf.py en fr --samply            # both engines, one-off
-    inference-rs/scripts/perf.py en fr --samply --blocks   # both engines, block-batched
+    scripts/perf.py en fr
+    scripts/perf.py es fr                     # pivots es → en → fr
+    scripts/perf.py en fr --features lean-embed
+    scripts/perf.py en fr --samply            # both engines, one-off
+    scripts/perf.py en fr --samply --blocks   # both engines, block-batched
 Or via the task wrapper:
-    task rs:perf -- en fr
+    task perf -- en fr
 """
 
 import argparse
@@ -108,7 +108,7 @@ def run_engine(cmd: list[str], corpus: str) -> tuple[float, list[dict], str]:
     p = subprocess.run(cmd, input=corpus, capture_output=True, text=True)
     wall = time.perf_counter() - t0
     if p.returncode != 0:
-        sys.exit(f"[perf] inference-rs failed (exit {p.returncode}):\n{p.stderr[-800:]}")
+        sys.exit(f"[perf] fxtranslate failed (exit {p.returncode}):\n{p.stderr[-800:]}")
     prefix = "[timing] "
     spans = [
         json.loads(line[len(prefix) :])
@@ -217,12 +217,12 @@ def timing_mode(args, model, src_vocab, trg_vocab, config, corpus, n_sent) -> No
     print(
         f"\ncorpus: {Path(args.corpus).stem} ({n_sent} sent) | 1 thread | "
         f"runs={args.runs} warmup={args.warmup} | shortlist={'on' if args.shortlist else 'off'}\n"
-        "  inference-rs: one-off (one sentence at a time, matching a production sentence iterator)\n"
+        "  inference- one-off (one sentence at a time, matching a production sentence iterator)\n"
         "  translator-cli: BATCHED (mini-batch-words 1024 — it can't go one-off; see note below)"
     )
     hdr = f"{'engine':22}{'wall (s)':>8}{'wall IQR':>16}{'sent/s':>10}{'sent/s IQR':>16}"
     print(hdr)
-    print(row(f"inference-rs ({feat})", rs_walls, n_sent))
+    print(row(f"fxtranslate ({feat})", rs_walls, n_sent))
     if marian_walls:
         print(row("translator-cli", marian_walls, n_sent))
         rs_sps = n_sent / statistics.median(rs_walls)
@@ -232,7 +232,7 @@ def timing_mode(args, model, src_vocab, trg_vocab, config, corpus, n_sent) -> No
     ttft_m, ttft_lo, ttft_hi = med_iqr(ttfts)
     tok_m, tok_lo, tok_hi = med_iqr(dec_tokps)
     print(
-        f"\ninference-rs internal (from --timing spans):\n"
+        f"\nfxtranslate internal (from --timing spans):\n"
         f"  TTFT (ms)      median {ttft_m:.1f}   IQR {ttft_lo:.1f}–{ttft_hi:.1f}\n"
         f"  decode tok/s   median {tok_m:.0f}   IQR {tok_lo:.0f}–{tok_hi:.0f}"
     )
@@ -243,8 +243,8 @@ def timing_mode(args, model, src_vocab, trg_vocab, config, corpus, n_sent) -> No
         "  sent/s       = sentences per second = corpus size / wall (fair cross-engine metric)\n"
         "  IQR          = interquartile range: 25th–75th percentile across runs (tight = stable)\n"
         "  TTFT (ms)    = time to first token per sentence (encode + first decode step)\n"
-        "  decode tok/s = generated tokens / decode time (excludes model load; inference-rs only)\n"
-        "  ratio        = inference-rs sent/s ÷ translator-cli sent/s (>1 = inference-rs faster)\n"
+        "  decode tok/s = generated tokens / decode time (excludes model load; fxtranslate only)\n"
+        "  ratio        = fxtranslate sent/s ÷ translator-cli sent/s (>1 = fxtranslate faster)\n"
         "\nCAVEAT: translator-cli is a batch tool — bergamot asserts mini-batch-words >\n"
         "max-length-break (128), so it can't be forced to one sentence per batch. It runs\n"
         "here at the production default (1024 words, ~30 sentences/batch), which is an UPPER\n"
@@ -310,14 +310,14 @@ def pivot_timing_mode(args, legs, corpus, n_sent) -> None:
         f"runs={args.runs} warmup={args.warmup} | shortlist={'on' if args.shortlist else 'off'}\n"
         f"  PIVOT {src}→{hub}→{trg}: no direct {src}→{trg} model, so the corpus is\n"
         f"  translated {src}→{hub} then {hub}→{trg} (detokenized text handed between legs)\n"
-        "  inference-rs: one-off (one sentence at a time); each leg loads its model once\n"
+        "  inference- one-off (one sentence at a time); each leg loads its model once\n"
         "  translator-cli: BATCHED (mini-batch-words 1024 — see note below)"
     )
     hdr = f"{'engine':22}{'wall (s)':>8}{'wall IQR':>16}{'sent/s':>10}{'sent/s IQR':>16}"
     print(hdr)
     print(row(f"  {src}→{hub} (rs)", leg1_walls, n_sent))
     print(row(f"  {hub}→{trg} (rs)", leg2_walls, n_sent))
-    print(row(f"inference-rs {feat} (pivot)", combined, n_sent))
+    print(row(f"fxtranslate {feat} (pivot)", combined, n_sent))
     if marian_walls:
         print(row("translator-cli (pivot)", marian_walls, n_sent))
         rs_sps = n_sent / statistics.median(combined)
@@ -342,7 +342,7 @@ def parse_block_spans(stderr: str) -> list[dict]:
 def run_engine_blocks(
     model, src_vocab, trg_vocab, shortlist, blockfile
 ) -> tuple[list[float], int]:
-    """One pass of inference-rs over the block file. Per-block compute time is
+    """One pass of fxtranslate over the block file. Per-block compute time is
     encode_ms + decode_ms (model load excluded). Returns (per-block ms, sentences)."""
     cmd = engine_cmd(model, src_vocab, trg_vocab, shortlist, timing=True) + [
         "--blocks",
@@ -350,7 +350,7 @@ def run_engine_blocks(
     ]
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
-        sys.exit(f"[perf] inference-rs blocks failed (exit {p.returncode}):\n{p.stderr[-800:]}")
+        sys.exit(f"[perf] fxtranslate blocks failed (exit {p.returncode}):\n{p.stderr[-800:]}")
     spans = parse_block_spans(p.stderr)
     return ([s["encode_ms"] + s["decode_ms"] for s in spans], sum(s["sentences"] for s in spans))
 
@@ -437,7 +437,7 @@ def block_mode(args, model, src_vocab, trg_vocab, config) -> None:
             f"{sm:>9.1f}{lm:>10.1f}{f'{llo:.1f}–{lhi:.1f}':>18}"
         )
 
-    line(f"inference-rs ({feat})", rs_sps, rs_wps, rs_lat)
+    line(f"fxtranslate ({feat})", rs_sps, rs_wps, rs_lat)
     if marian_sps:
         line("block-bench (marian)", marian_sps, marian_wps, marian_lat)
         print(
@@ -452,11 +452,11 @@ def block_mode(args, model, src_vocab, trg_vocab, config) -> None:
         "  words/s = source words ÷ sum of per-block compute time. This is the metric\n"
         "            comparable to Firefox's Full-Page Translations words-per-second\n"
         "            (WPS): source wordCount ÷ translation seconds, model load excluded.\n"
-        "  sent/s  = sentences ÷ per-block compute time (inference-rs unit of work)\n"
-        "  block ms = per-block compute latency (inference-rs: encode+decode; marian:\n"
+        "  sent/s  = sentences ÷ per-block compute time (fxtranslate unit of work)\n"
+        "  block ms = per-block compute latency (inference- encode+decode; marian:\n"
         "             translateMultiple), model load excluded; pooled across runs\n"
         "  IQR = interquartile range (25th–75th percentile); tight = reproducible\n"
-        "  ratio = inference-rs words/s ÷ block-bench words/s (>1 = inference-rs faster)\n"
+        "  ratio = fxtranslate words/s ÷ block-bench words/s (>1 = fxtranslate faster)\n"
         "  Both batch each block's sentences one document/call on a loaded model,\n"
         "  matching production — an apples-to-apples block comparison."
     )
@@ -476,11 +476,11 @@ def samply_record(label: str, out: Path, cmd: list[str], stdin: str | None) -> N
 
 
 def samply_mode(args, model, src_vocab, trg_vocab, config, corpus: str) -> None:
-    """Record Firefox profiles of BOTH baselines (inference-rs and the marian
+    """Record Firefox profiles of BOTH baselines (fxtranslate and the marian
     reference) so their hot paths can be compared side by side. Honors --blocks:
     with it, both engines are profiled on the block-batched path; without it, on
     the one-off path (corpus repeated --samply-loops times for enough samples).
-    --no-baseline records inference-rs only."""
+    --no-baseline records fxtranslate only."""
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     feat = "-lean" if "lean-embed" in args.features else ""
     tag = f"{args.source}{args.target}{feat}"
@@ -491,7 +491,7 @@ def samply_mode(args, model, src_vocab, trg_vocab, config, corpus: str) -> None:
         block_text = blockfile.read_text()
         rs_out = ARTIFACTS_DIR / f"perf-blocks-rs-{tag}.json.gz"
         samply_record(
-            "inference-rs (blocks)",
+            "fxtranslate (blocks)",
             rs_out,
             engine_cmd(model, src_vocab, trg_vocab, args.shortlist, timing=True)
             + ["--blocks", str(blockfile)],
@@ -520,7 +520,7 @@ def samply_mode(args, model, src_vocab, trg_vocab, config, corpus: str) -> None:
         big = corpus * args.samply_loops
         rs_out = ARTIFACTS_DIR / f"perf-rs-{tag}.json.gz"
         samply_record(
-            f"inference-rs (one-off, corpus x{args.samply_loops})",
+            f"fxtranslate (one-off, corpus x{args.samply_loops})",
             rs_out,
             engine_cmd(model, src_vocab, trg_vocab, args.shortlist, timing=False),
             big,

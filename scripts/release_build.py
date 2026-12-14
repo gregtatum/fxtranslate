@@ -16,11 +16,11 @@ Builds the release artifacts and reports their size, then — unless
      skipped (use --skip-validation to bypass validation entirely).
 
 Usage:
-    inference-rs/scripts/release_build.py                 # build + validate (en-fr)
-    inference-rs/scripts/release_build.py --pair en ru
-    inference-rs/scripts/release_build.py --bloat         # + cargo bloat breakdown
-    inference-rs/scripts/release_build.py --wasm-size     # + native-vs-wasm size table
-    inference-rs/scripts/release_build.py --skip-validation
+    scripts/release_build.py                 # build + validate (en-fr)
+    scripts/release_build.py --pair en ru
+    scripts/release_build.py --bloat         # + cargo bloat breakdown
+    scripts/release_build.py --wasm-size     # + native-vs-wasm size table
+    scripts/release_build.py --skip-validation
 """
 
 import argparse

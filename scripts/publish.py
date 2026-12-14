@@ -26,7 +26,7 @@ one atomic step — so the tag can never mark a half-published release.
 ## The orchestrator: status derived from the world, never stored
 
 The release runs as a two-pass status board of ordered `Step`s (the visual language of
-`task rs:check`; see scripts/statusboard.py). The trap with a resumable multi-registry
+`task check`; see scripts/statusboard.py). The trap with a resumable multi-registry
 publisher is local state — a sidecar file that says "crates done, npm not" drifts the
 moment anything happens out of band. So every Step instead knows how to ask the world
 whether it is already done: `probe()` is a read-only registry/git query (crates.io
@@ -109,7 +109,7 @@ from statusboard import (
     styled,
 )
 
-WORKSPACE = Path(__file__).resolve().parent.parent  # inference-rs/
+WORKSPACE = Path(__file__).resolve().parent.parent  # fxtranslate/
 ROOT_MANIFEST = WORKSPACE / "Cargo.toml"
 NPM_DIR = WORKSPACE / "npm"  # the npm package (wasm core copied in by build:wasm)
 NPM_MANIFEST = NPM_DIR / "package.json"
@@ -877,7 +877,7 @@ def publish_npm() -> None:
             hint = " — npm needs a valid 2FA one-time password; re-run and enter a fresh code"
         fail(
             f"npm publish failed (see above){hint}. Crates already on crates.io stay up; "
-            "re-run `task rs:publish` (resumes at the committed version, then tags)"
+            "re-run `task publish` (resumes at the committed version, then tags)"
         )
 
 
@@ -979,7 +979,7 @@ def publish_pypi(upload: bool) -> None:
         return
     fail(
         "twine upload failed (see above). Crates and npm already up stay up; re-run "
-        "`task rs:publish --pypi-upload` (uploads with --skip-existing, then tags)"
+        "`task publish --pypi-upload` (uploads with --skip-existing, then tags)"
     )
 
 
@@ -1243,7 +1243,7 @@ def build_steps(args, crates, order, old, new, target, bumping) -> list[Step]:
             group="Preflight",
             probe_fn=gate_probe(npm_auth_status),
             run_fn=check_npm_auth,
-            hint="run `npm login`, confirm with `npm whoami`, then re-run `task rs:publish`",
+            hint="run `npm login`, confirm with `npm whoami`, then re-run `task publish`",
         )
     )
     steps.append(
@@ -1383,7 +1383,7 @@ def build_steps(args, crates, order, old, new, target, bumping) -> list[Step]:
                 hint=(
                     "cargo publish failed — if it's auth, run `cargo login` (crates.io has "
                     "no whoami probe, so it fails here); already-published crates stay up, "
-                    "so re-run `task rs:publish` to publish the rest, then the tag"
+                    "so re-run `task publish` to publish the rest, then the tag"
                 ),
             )
         )
@@ -1397,7 +1397,7 @@ def build_steps(args, crates, order, old, new, target, bumping) -> list[Step]:
             ),
             run_fn=publish_npm,
             done_detail=f"{target} live",
-            hint="if auth: run `npm login`; then re-run `task rs:publish` to resume",
+            hint="if auth: run `npm login`; then re-run `task publish` to resume",
         )
     )
     # ... then PyPI (also not reversible). Off by default: builds + twine-checks the
@@ -1609,7 +1609,7 @@ def print_step_failure(step: Step, err: StepError, dry_run: bool) -> None:
     """Dump a failed step's captured log plus its healing hint and a "next" line, in
     check.py's print_failures visual language (a red header, the hidden output, then the
     self-healing guidance the design calls for)."""
-    resume = "task rs:publish -- --dry-run" if dry_run else "task rs:publish"
+    resume = "task publish -- --dry-run" if dry_run else "task publish"
     if IS_INTERACTIVE:
         print()
         print(styled("✖ Failures", "bold", "red"))
@@ -1927,7 +1927,7 @@ def main() -> None:
             if args.set_version
             else (args.level or "(bare, to resume)")
         )
-        log(f"   To release {target}: task rs:publish -- {real}")
+        log(f"   To release {target}: task publish -- {real}")
         return
 
     log(f"published fxtranslate {target} \U0001f389")

@@ -16,8 +16,8 @@
 
 use fxtranslate::engine::Engine;
 
-const EN_RU_MODEL: &str = "../../../data/models/enru/model.enru.intgemm.alphas.bin";
-const EN_RU_VOCAB: &str = "../../../data/models/enru/vocab.enru.spm";
+const EN_RU_MODEL: &str = "../../data/models/enru/model.enru.intgemm.alphas.bin";
+const EN_RU_VOCAB: &str = "../../data/models/enru/vocab.enru.spm";
 
 fn en_ru() -> Option<Engine> {
     if !std::path::Path::new(EN_RU_MODEL).exists() {
