@@ -21,7 +21,7 @@ twice: ``token_embd.weight`` (F16, for the ``get_rows`` embedding lookup) and
 ``output.weight`` (Q8_0, for the tied output projection ``logits = Wemb @ u``) — the
 same split ONNX uses (float Gather, quantized projection).
 
-Run via ``task ggml-convert``.
+Run via ``task ggml:convert``.
 """
 
 from __future__ import annotations

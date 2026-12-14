@@ -32,7 +32,7 @@ Tensor-name scheme (must match src/llama-arch.cpp LLM_TENSOR_NAMES exactly):
     dec.blk.N.ffn_up/ffn_down                 (.weight + .bias)
     dec.blk.N.ffn_norm                        (.weight + .bias)
 
-Run via ``task ggml-llama-convert``.
+Run via ``task ggml:llama-convert``.
 """
 
 from __future__ import annotations

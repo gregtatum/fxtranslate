@@ -34,7 +34,7 @@ float .npz  →  convert_marian_gguf.py  →  marian.float.gguf (F32 scaffold)  
   (emits `[block] {json}` spans like the other engines), `dump ID…` (encoder context +
   first-step logits → `testdata/`, for the gates).
 - `build.sh` — builds libggml (CPU-only) from `GGML_DIR` (default `~/src/ggml`) + compiles
-  the engine. Run via `task ggml-build`.
+  the engine. Run via `task ggml:build`.
 - `pretokenize.py` — block corpus → source-id blocks for `blockbench` (keeps the sampled
   process the binary alone).
 - `translate.py` — human CLI: tokenize → binary `decode` → detokenize.
@@ -43,13 +43,13 @@ float .npz  →  convert_marian_gguf.py  →  marian.float.gguf (F32 scaffold)  
 ## Run
 
 ```sh
-task ggml-build                    # libggml + engine
-task ggml-convert                  # -> models/marian.{float,q8_0}.gguf
+task ggml:build                    # libggml + engine
+task ggml:convert                  # -> models/marian.{float,q8_0}.gguf
 task onnx-dump                     # (optional) fxtranslate int8 reference for Gate 1
-task ggml-validate                 # Gate 2 + Gate 1
-task ggml-translate -- "Hello, world."
-task ggml-translate -- --float "Hello, world."
-task ggml-perf                     # apples-to-apples table (add --onnx for the 5-way)
+task ggml:validate                 # Gate 2 + Gate 1
+task ggml:translate -- "Hello, world."
+task ggml:translate -- --float "Hello, world."
+task ggml:perf                     # apples-to-apples table (add --onnx for the 5-way)
 ```
 
 `GGML_DIR` overrides the ggml checkout location (a sibling checkout like `marian-dev` /

@@ -11,7 +11,7 @@ PASS = 100% exact id match on every corpus. Any mismatch is printed with the raw
 line, llama.cpp ids, and golden ids so divergences can be root-caused (normalizer
 flag vs charsmap vs byte-fallback vs eos convention).
 
-Run via ``task ggml-tok-parity``.
+Run via ``task ggml:tok-parity``.
 """
 
 from __future__ import annotations

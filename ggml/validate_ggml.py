@@ -14,7 +14,7 @@ Mirrors onnx/validate_{numpy,onnx}.py, transitively cheat-proof against the mari
     nowhere near each other's top-K. We also report each int8 scheme's distance to the
     float golden (Q8_0 typically tracks float more closely than intgemm).
 
-Run via `task ggml-validate` (which builds the engine and GGUFs first).
+Run via `task ggml:validate` (which builds the engine and GGUFs first).
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def _stat(name: str, a: np.ndarray, b: np.ndarray) -> None:
 
 def main() -> int:
     if not _BIN.exists():
-        sys.exit(f"[validate] engine not built at {_BIN} (run: task ggml-build)")
+        sys.exit(f"[validate] engine not built at {_BIN} (run: task ggml:build)")
     src_ids = tok.encode_source(_SENT)
     print(f"text:    {_SENT}\nsrc_ids: {src_ids}\n")
 

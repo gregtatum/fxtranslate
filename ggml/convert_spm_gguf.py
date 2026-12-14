@@ -17,7 +17,7 @@ Viterbi segmentation, and ``<0xNN>`` byte fallback.
 mode without demanding T5 hparams. Marian's real arch metadata is irrelevant to
 tokenization and is added by the weight converter in a later milestone.
 
-Run via ``task ggml-convert-vocab -- <name> <path.spm>`` or directly:
+Run via ``task ggml:convert-vocab -- <name> <path.spm>`` or directly:
     python3 convert_spm_gguf.py <name> <path.spm>
 """
 

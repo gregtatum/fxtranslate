@@ -274,9 +274,9 @@ def main() -> None:
     if args.ggml:
         gguf = GGML_MODELS / f"marian.{args.ggml_precision}.gguf"
         if not GGML_BIN.exists():
-            sys.exit(f"[final] ggml engine not built at {GGML_BIN} (build it: task ggml-build)")
+            sys.exit(f"[final] ggml engine not built at {GGML_BIN} (build it: task ggml:build)")
         if not gguf.exists():
-            sys.exit(f"[final] ggml GGUF missing: {gguf} (build it: task ggml-convert)")
+            sys.exit(f"[final] ggml GGUF missing: {gguf} (build it: task ggml:convert)")
         # Pre-tokenize the block corpus once (shared SPM), so the sampled process is the
         # binary alone — the fair-RSS requirement.
         ggml_pretok = tempfile.NamedTemporaryFile("w", suffix=".ids", delete=False)
@@ -303,7 +303,7 @@ def main() -> None:
         if not gguf.exists():
             sys.exit(
                 f"[final] llama GGUF missing: {gguf} (build it: "
-                f"task ggml-llama-convert or python ggml/convert_marian_llama.py)"
+                f"task ggml:llama-convert or python ggml/convert_marian_llama.py)"
             )
         # Same pretokenized source ids as bare-libggml (shared SPM) — the sampled process is
         # the binary alone.

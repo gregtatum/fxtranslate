@@ -39,7 +39,7 @@ under evaluation — you pay it to ship, not to get a number.
 Decision (confirmed with Greg): build **G1 first, Q8_0**, Rust/Python driving a compiled
 C++ ggml engine. Proceed to G2 only if G1 clears the perf/quality gates.
 
-## What was built (`inference-rs/ggml/`, driven by `rs:ggml-*` tasks)
+## What was built (`inference-rs/ggml/`, driven by `ggml:*` tasks)
 
 A one-for-one mirror of `onnx/`, reusing the ONNX eval's validated pieces as the single
 source of truth for the architecture (so the two evals can't silently disagree on the model):
@@ -82,7 +82,7 @@ source of truth for the architecture (so the two evals can't silently disagree o
   This keeps tokenization identical across every engine and defers llama.cpp SPM parity to
   the G2 tokenizer gate.
 
-## Validation — both gates PASS (`task rs:ggml-validate`)
+## Validation — both gates PASS (`task ggml:validate`)
 
 Transitively cheat-proof against the marian oracle, per the project's validation doctrine.
 
@@ -100,7 +100,7 @@ corroborating `notes/14`'s hypothesis and the ONNX finding that block/QDQ int8 b
 intgemm on fidelity. End-to-end the Q8_0 translation of the fixed sentence is coherent and
 arguably better than the float greedy output (`здравствуйте, мир…` vs truncated `здрав…`).
 
-## Final perf/memory report (`task rs:ggml-perf`)
+## Final perf/memory report (`task ggml:perf`)
 
 The bottom line after the optimization pass (derivation in "Optimization pass" below). Same
 en-ru **base v3.0** (dim 512, ffn 2048, 6-enc/2-dec SSRU), Frankenstein blocks (103 blocks,
@@ -219,10 +219,10 @@ Decoder batching (with compaction) and threading are **done**; the remaining lev
 ## Reproduce
 
 ```sh
-task rs:ggml-build          # libggml (CPU-only) from GGML_DIR=~/src/ggml + compile engine
-task rs:ggml-convert        # float .npz -> marian.{float,q8_0}.gguf
-task rs:onnx-dump           # (optional) inference-rs int8 reference for Gate 1
-task rs:ggml-validate       # Gate 2 + Gate 1
-task rs:ggml-translate -- "Hello, world."
-task rs:ggml-perf           # 4-way table (add --onnx for the full 5-way)
+task ggml:build             # libggml (CPU-only) from GGML_DIR=~/src/ggml + compile engine
+task ggml:convert           # float .npz -> marian.{float,q8_0}.gguf
+task onnx-dump              # (optional) inference-rs int8 reference for Gate 1
+task ggml:validate          # Gate 2 + Gate 1
+task ggml:translate -- "Hello, world."
+task ggml:perf              # 4-way table (add --onnx for the full 5-way)
 ```
