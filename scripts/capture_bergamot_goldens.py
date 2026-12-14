@@ -35,23 +35,28 @@ Usage:
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 CRATE_DIR = SCRIPTS_DIR.parent  # fxtranslate/
-REPO_ROOT = CRATE_DIR.parent  # translations/
 CORPORA_DIR = CRATE_DIR / "corpora"
 GOLDEN_DIR = CRATE_DIR / "artifacts" / "goldens" / "bergamot" / "plain"
 MODELS_LOCK = CRATE_DIR / "artifacts" / "goldens" / "bergamot" / "MODELS.lock"
 
-WASM_TESTS_DIR = REPO_ROOT / "inference" / "wasm" / "tests"
+# The Bergamot WASM build lives in mozilla/translations' inference/wasm/, which this
+# repo doesn't vendor (only the native oracle build, inference/, came along). Default
+# to the translations/ git submodule; override with TRANSLATIONS_ROOT to point at a
+# different checkout instead.
+TRANSLATIONS_ROOT = Path(os.environ.get("TRANSLATIONS_ROOT", CRATE_DIR / "translations")).resolve()
+WASM_TESTS_DIR = TRANSLATIONS_ROOT / "inference" / "wasm" / "tests"
 DRIVER = WASM_TESTS_DIR / "corpus-translate.mjs"
 WASM_JS = WASM_TESTS_DIR / "generated" / "bergamot-translator.js"
 WASM_BIN = WASM_TESTS_DIR / "generated" / "bergamot-translator.wasm"
 HARNESS_MODELS_DIR = WASM_TESTS_DIR / "models"
-REMOTE_SETTINGS_MODELS = REPO_ROOT / "data" / "models"
+REMOTE_SETTINGS_MODELS = CRATE_DIR / "data" / "models"
 
 # Keep the golden a modest checked-in file; matches conformance Pass B's slice so
 # the two harnesses share the same NLLB corpus as input.
@@ -87,12 +92,25 @@ def pairs_used(source: str, target: str) -> list[str]:
 
 
 def check_engine_built() -> None:
+    # An uninitialized submodule still exists as an empty directory, so check for
+    # something only a real checkout has rather than just TRANSLATIONS_ROOT.is_dir().
+    if not (TRANSLATIONS_ROOT / "inference").is_dir():
+        sys.exit(
+            f"translations checkout not found/initialized at {TRANSLATIONS_ROOT}\n\n"
+            "This script drives the Bergamot WASM build, which lives in mozilla/translations'\n"
+            "inference/wasm/ and isn't vendored into this repo — the translations/ submodule\n"
+            "carries just enough of it (pinned to the commit this repo was extracted from).\n"
+            "Initialize it, or point TRANSLATIONS_ROOT at an existing checkout instead:\n"
+            "  git submodule update --init translations\n"
+            "  TRANSLATIONS_ROOT=/path/to/translations scripts/capture_bergamot_goldens.py"
+        )
     if WASM_JS.exists() and WASM_BIN.exists():
         return
     sys.exit(
         f"Bergamot WASM engine not built:\n"
         f"  missing {WASM_JS if not WASM_JS.exists() else WASM_BIN}\n\n"
-        "Build it (one-time, ~15-30 min) with emscripten 3.1.8:\n"
+        "Build it (one-time, ~15-30 min) with emscripten 3.1.8, from the translations checkout\n"
+        f"at {TRANSLATIONS_ROOT}:\n"
         "  cd inference/3rd_party/emsdk && ./emsdk install 3.1.8 && ./emsdk activate 3.1.8\n"
         "  CMAKE_POLICY_VERSION_MINIMUM=3.5 ALLOW_RUN_ON_HOST=1 \\\n"
         "    inference/scripts/build-wasm.py --clobber\n"
@@ -126,7 +144,7 @@ def write_models_lock(pairs: list[str]) -> None:
     ]
     for pair in pairs:
         for mf in model_files_for(pair):
-            rel = mf.relative_to(REPO_ROOT)
+            rel = mf.relative_to(CRATE_DIR)
             lines.append(f"{sha256_file(mf)}  {rel}")
     MODELS_LOCK.parent.mkdir(parents=True, exist_ok=True)
     MODELS_LOCK.write_text("\n".join(lines) + "\n")
@@ -146,7 +164,7 @@ def run_capture(source: str, target: str, lines: list[str]) -> list[dict]:
     cmd = ["node", str(DRIVER), source, target]
     print(
         f"running the real Bergamot engine: {source}->{target}, {len(lines)} lines "
-        f"(cwd={WASM_TESTS_DIR.relative_to(REPO_ROOT)})"
+        f"(cwd={WASM_TESTS_DIR.relative_to(TRANSLATIONS_ROOT)})"
     )
     res = subprocess.run(
         cmd,

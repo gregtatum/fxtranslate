@@ -65,13 +65,12 @@ from pathlib import Path
 import translate_common as common
 
 CRATE_DIR = Path(__file__).resolve().parent.parent
-REPO_ROOT = CRATE_DIR.parent
 BIN = CRATE_DIR / "target" / "release" / "fxtranslate-oracle"
 ARTIFACTS_DIR = CRATE_DIR / "artifacts"
 DEFAULT_CORPUS = CRATE_DIR / "corpora/nllb-en-fr.txt"
 DEFAULT_BLOCKS = CRATE_DIR / "corpora/nllb-en-fr.blocks.txt"
-DEFAULT_TRANSLATOR_CLI = REPO_ROOT / "inference/build/src/app/translator-cli"
-DEFAULT_BLOCK_BENCH = REPO_ROOT / "inference/build/src/app/block-bench"
+DEFAULT_TRANSLATOR_CLI = CRATE_DIR / "inference/build/src/app/translator-cli"
+DEFAULT_BLOCK_BENCH = CRATE_DIR / "inference/build/src/app/block-bench"
 
 
 def build(features: str) -> None:

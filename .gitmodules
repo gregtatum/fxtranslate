@@ -31,3 +31,6 @@
 [submodule "xsimd"]
 	path = inference/marian-fork/src/3rd_party/xsimd
 	url = https://github.com/xtensor-stack/xsimd
+[submodule "translations"]
+	path = translations
+	url = https://github.com/gregtatum/translations

@@ -34,10 +34,9 @@ from pathlib import Path
 import translate_common as common
 
 CRATE_DIR = Path(__file__).resolve().parent.parent
-REPO_ROOT = CRATE_DIR.parent
 MANIFEST = CRATE_DIR / "Cargo.toml"
 TARGET = CRATE_DIR / "target"
-TRANSLATOR_CLI = REPO_ROOT / "inference/build/src/app/translator-cli"
+TRANSLATOR_CLI = CRATE_DIR / "inference/build/src/app/translator-cli"
 DEFAULT_CORPUS = CRATE_DIR / "corpora/dev-en.txt"
 WASM_CRATE = CRATE_DIR / "crates/fxtranslate-wasm"
 

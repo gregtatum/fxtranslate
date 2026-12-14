@@ -36,8 +36,7 @@ from pathlib import Path
 import translate_common as common
 
 CRATE_DIR = Path(__file__).resolve().parent.parent
-REPO_ROOT = CRATE_DIR.parent
-DEFAULT_TRANSLATOR_CLI = REPO_ROOT / "inference/build/src/app/translator-cli"
+DEFAULT_TRANSLATOR_CLI = CRATE_DIR / "inference/build/src/app/translator-cli"
 DEFAULT_CORPUS = CRATE_DIR / "corpora/dev-en.txt"
 
 
