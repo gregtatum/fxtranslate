@@ -46,10 +46,7 @@ CORPORA_DIR = CRATE_DIR / "corpora"
 GOLDEN_DIR = CRATE_DIR / "artifacts" / "goldens" / "bergamot" / "plain"
 MODELS_LOCK = CRATE_DIR / "artifacts" / "goldens" / "bergamot" / "MODELS.lock"
 
-# The Bergamot WASM build lives in mozilla/translations' inference/wasm/, which this
-# repo doesn't vendor (only the native oracle build, inference/, came along). Default
-# to the translations/ git submodule; override with TRANSLATIONS_ROOT to point at a
-# different checkout instead.
+# inference/wasm/ isn't vendored into this repo; it lives in the translations/ submodule.
 TRANSLATIONS_ROOT = Path(os.environ.get("TRANSLATIONS_ROOT", CRATE_DIR / "translations")).resolve()
 WASM_TESTS_DIR = TRANSLATIONS_ROOT / "inference" / "wasm" / "tests"
 DRIVER = WASM_TESTS_DIR / "corpus-translate.mjs"
@@ -92,16 +89,12 @@ def pairs_used(source: str, target: str) -> list[str]:
 
 
 def check_engine_built() -> None:
-    # An uninitialized submodule still exists as an empty directory, so check for
-    # something only a real checkout has rather than just TRANSLATIONS_ROOT.is_dir().
+    # An uninitialized submodule is still an empty directory, so check for a real file.
     if not (TRANSLATIONS_ROOT / "inference").is_dir():
         sys.exit(
             f"translations checkout not found/initialized at {TRANSLATIONS_ROOT}\n\n"
-            "This script drives the Bergamot WASM build, which lives in mozilla/translations'\n"
-            "inference/wasm/ and isn't vendored into this repo — the translations/ submodule\n"
-            "carries just enough of it (pinned to the commit this repo was extracted from).\n"
-            "Initialize it, or point TRANSLATIONS_ROOT at an existing checkout instead:\n"
-            "  git submodule update --init translations\n"
+            "  git submodule update --init translations\n\n"
+            "or point at an existing checkout:\n"
             "  TRANSLATIONS_ROOT=/path/to/translations scripts/capture_bergamot_goldens.py"
         )
     if WASM_JS.exists() and WASM_BIN.exists():
@@ -109,30 +102,34 @@ def check_engine_built() -> None:
     sys.exit(
         f"Bergamot WASM engine not built:\n"
         f"  missing {WASM_JS if not WASM_JS.exists() else WASM_BIN}\n\n"
-        "Build it (one-time, ~15-30 min) with emscripten 3.1.8, from the translations checkout\n"
-        f"at {TRANSLATIONS_ROOT}:\n"
-        "  cd inference/3rd_party/emsdk && ./emsdk install 3.1.8 && ./emsdk activate 3.1.8\n"
-        "  CMAKE_POLICY_VERSION_MINIMUM=3.5 ALLOW_RUN_ON_HOST=1 \\\n"
-        "    inference/scripts/build-wasm.py --clobber\n"
-        "then copy build-wasm/bergamot-translator.{js,wasm} into\n"
-        f"  {WASM_JS.parent}\n"
-        "(the CMAKE_POLICY_VERSION_MINIMUM env var works around modern cmake\n"
-        " dropping compatibility with the vendored Eigen's cmake_minimum_required)."
+        "Build it (one-time, ~15-30 min):\n"
+        "  task inference-build-wasm"
     )
 
 
 def check_models(pairs: list[str]) -> None:
     for pair in pairs:
         link = HARNESS_MODELS_DIR / pair
+        source = REMOTE_SETTINGS_MODELS / pair
         if not link.exists():
-            sys.exit(
-                f"model dir for '{pair}' not found at {link}\n"
-                f"symlink the Remote-Settings artifacts into place:\n"
-                f"  ln -sfn {REMOTE_SETTINGS_MODELS / pair} {link}"
-            )
+            if not source.is_dir():
+                sys.exit(
+                    f"model '{pair}' not downloaded:\n  task download-model -- {pair[:2]} {pair[2:]}"
+                )
+            HARNESS_MODELS_DIR.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(source)
         for mf in model_files_for(pair):
             if not mf.exists():
                 sys.exit(f"missing model artifact: {mf}")
+
+
+def cleanup_model_links(pairs: list[str]) -> None:
+    """Remove the symlinks check_models() created, so the translations/ submodule
+    (a vendored checkout we don't own) doesn't end up permanently dirty."""
+    for pair in pairs:
+        link = HARNESS_MODELS_DIR / pair
+        if link.is_symlink():
+            link.unlink()
 
 
 def write_models_lock(pairs: list[str]) -> None:
@@ -196,21 +193,24 @@ def main() -> None:
     check_engine_built()
     check_models(pairs)
 
-    lines = corpus_lines(args.corpus, args.lines)
-    records = run_capture(args.source, args.target, lines)
+    try:
+        lines = corpus_lines(args.corpus, args.lines)
+        records = run_capture(args.source, args.target, lines)
 
-    if len(records) != len(lines):
-        print(
-            f"WARNING: got {len(records)} outputs for {len(lines)} inputs "
-            "(the engine may have collapsed or split lines)"
-        )
+        if len(records) != len(lines):
+            print(
+                f"WARNING: got {len(records)} outputs for {len(lines)} inputs "
+                "(the engine may have collapsed or split lines)"
+            )
 
-    GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = GOLDEN_DIR / f"{args.source}-{args.target}.jsonl"
-    with out_path.open("w", encoding="utf-8") as f:
-        for rec in records:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    print(f"wrote {len(records)} goldens to {out_path.relative_to(CRATE_DIR)}")
+        GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
+        out_path = GOLDEN_DIR / f"{args.source}-{args.target}.jsonl"
+        with out_path.open("w", encoding="utf-8") as f:
+            for rec in records:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        print(f"wrote {len(records)} goldens to {out_path.relative_to(CRATE_DIR)}")
+    finally:
+        cleanup_model_links(pairs)
 
     write_models_lock(pairs)
 

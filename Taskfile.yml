@@ -403,17 +403,16 @@ tasks:
       Freezes "what Bergamot does today" as a diffable artifact so the native engine
       can be gated against it. Runs the actual shipping
       Bergamot engine (Marian compiled to wasm, the same bergamot-translator.js
-      vendored into Firefox) through the committed legacy Node harness under
-      inference/wasm/tests, feeding the SAME NLLB en->fr source corpus that conformance
-      Pass B uses (corpora/nllb-en-fr.txt) as plain text (html:false). Writes
-      artifacts/goldens/bergamot/plain/<src>-<trg>.jsonl ({src,tgt} per line) plus a
-      MODELS.lock of the model sha256s the goldens were captured against.
+      vendored into Firefox) through the committed legacy Node harness under the
+      translations/ submodule's inference/wasm/tests, feeding the SAME NLLB en->fr
+      source corpus that conformance Pass B uses (corpora/nllb-en-fr.txt) as plain text
+      (html:false). Writes artifacts/goldens/bergamot/plain/<src>-<trg>.jsonl
+      ({src,tgt} per line) plus a MODELS.lock of the model sha256s the goldens were
+      captured against.
 
-      Requires a one-time build of the Bergamot wasm engine and the model dirs
-      symlinked into inference/wasm/tests/models/ (the script prints how). The engine
-      build needs emscripten 3.1.8 and CMAKE_POLICY_VERSION_MINIMUM=3.5 (modern cmake
-      dropped compat with the vendored Eigen), the same env this Taskfile already uses
-      for build-spm-encode.
+      Requires a one-time build of the Bergamot wasm engine (task inference-build-wasm)
+      and the model dirs symlinked into translations/inference/wasm/tests/models/ (the
+      script prints how).
 
       Examples:
         task capture-bergamot-goldens                 # en->fr, 200 lines
@@ -530,6 +529,38 @@ tasks:
     dir: '{{.ROOT_DIR}}'
     cmds:
       - ./inference/scripts/unit-tests.sh
+
+  inference-build-wasm:
+    desc: Build the real Bergamot WASM engine (for capture-bergamot-goldens).
+    summary: |
+      One-time build (~15-30 min) inside the translations/ submodule
+      (git submodule update --init translations first).
+    dir: '{{.ROOT_DIR}}/translations'
+    cmds:
+      - |
+        if [ ! -f inference/CMakeLists.txt ]; then
+          echo "translations/ submodule not initialized. Run:";
+          echo "  git submodule update --init translations";
+          exit 1;
+        fi
+      # marian-fork's git-revision CMake resolves the submodule gitdir one level
+      # too shallow when translations/ is itself nested as a submodule (our case).
+      # Patch it for the build, then revert so translations/ stays clean — it's a
+      # checked-out submodule we don't own, not something to leave modified.
+      - git checkout -- inference/marian-fork/src/CMakeLists.txt
+      - >-
+        sed -i.bak 's|CMAKE_CURRENT_SOURCE_DIR}/\.\./${MARIAN_GIT_DIR}|CMAKE_CURRENT_SOURCE_DIR}/../../../${MARIAN_GIT_DIR}|'
+        inference/marian-fork/src/CMakeLists.txt
+      - rm -f inference/marian-fork/src/CMakeLists.txt.bak
+      - CMAKE_POLICY_VERSION_MINIMUM=3.5 ALLOW_RUN_ON_HOST=1 python3 inference/scripts/build-wasm.py --clobber {{.CLI_ARGS}}
+      - mkdir -p inference/wasm/tests/generated
+      - cp inference/build-wasm/bergamot-translator.js inference/wasm/tests/generated/
+      - cp inference/build-wasm/bergamot-translator.wasm inference/wasm/tests/generated/
+      - >-
+        python3 -c "import hashlib; p='inference/wasm/tests/generated/bergamot-translator.js';
+        h=hashlib.sha256(open(p,'rb').read()).hexdigest();
+        open(p+'.sha256','w').write(f'{h}  bergamot-translator.js\n')"
+      - git checkout -- inference/marian-fork/src/CMakeLists.txt
 
   translate-reference:
     desc: Translate text with the reference C++ translator-cli (to validate the Rust engine against).

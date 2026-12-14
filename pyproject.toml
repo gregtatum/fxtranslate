@@ -15,7 +15,7 @@ black = "^23.7.0"
 # onnx/ and ggml/ manage their own separate venvs via requirements.txt.
 [tool.poetry.group.utils.dependencies]
 requests = "^2.26.0"
-zstandard = "^0.22.0"
+zstandard = ">=0.23.0"
 
 [build-system]
 requires = ["poetry-core"]
