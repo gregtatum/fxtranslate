@@ -7,7 +7,7 @@ back the SSRU state and a precomputed positional-encoding vector each step —
 until EOS. The generation loop lives here in the driver, not inside the graph
 (no ONNX Loop/Scan), exactly as ``numpy_ref`` and the ``fxtranslate`` engine do.
 
-Usually driven via ``task onnx-translate -- --int8 "…"``, which translates a
+Usually driven via ``task onnx:translate -- --int8 "…"``, which translates a
 positional argument or reads stdin line by line; ``--int8`` selects the quantized
 graphs.
 """

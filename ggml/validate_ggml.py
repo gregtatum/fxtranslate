@@ -98,7 +98,7 @@ def main() -> int:
     meta_ok = (_INFERRS / "inferrs_logits.f32").exists()
     if not meta_ok:
         print("    fxtranslate reference not found (onnx/testdata/inferrs_*.f32).")
-        print("    Produce it with `task onnx-dump`, then re-run. Skipping Gate 1.")
+        print("    Produce it with `task onnx:dump`, then re-run. Skipping Gate 1.")
         gate1 = None
     else:
         enc_r = np.fromfile(_INFERRS / "inferrs_encoder.f32", dtype="<f4").reshape(

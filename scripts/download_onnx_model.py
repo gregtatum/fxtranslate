@@ -27,8 +27,8 @@ ship byte-count-identical quantized bins with different contents):
 Run directly:
     poetry run python -W ignore scripts/download_onnx_model.py en ru
 
-Or through the task wrapper (a dependency of the model-reading onnx-* tasks):
-    task onnx-download-model
+Or through the task wrapper (a dependency of the model-reading onnx:* tasks):
+    task onnx:download-model
 """
 
 import argparse
@@ -272,7 +272,7 @@ def main() -> None:
 
     print(
         f"\nDone. {pair} {arch} (RS v{rs_version}) float model in {dest_dir}\n"
-        f"  Build the ONNX graphs with: task onnx-export"
+        f"  Build the ONNX graphs with: task onnx:export"
     )
 
 

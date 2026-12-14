@@ -1,0 +1,196 @@
+version: '3'
+
+# Sub-Taskfile for the ONNX export evaluation (route B of notes/15-onnx-port.md), included
+# from the root Taskfile under the `onnx` namespace — tasks are invoked as `task
+# onnx:<task>` from anywhere in the repo. {{.TASKFILE_DIR}} is this directory;
+# {{.TASKFILE_DIR}}/.. is the repo root.
+#
+# A clean-room Python converter rebuilds the en-fr student as ONNX graphs, validates them
+# against a numpy float golden and the fxtranslate engine, and quantizes to int8. Heavier
+# deps (onnxruntime) go in the project-local .venv, not poetry.
+
+vars:
+  MODELS_DIR: '{{.TASKFILE_DIR}}/../data/models'
+
+tasks:
+  # A child Taskfile can't depend on a parent task, so poetry-install-utils's provisioning
+  # (used by download-model) is redeclared inline rather than depended on.
+  venv:
+    internal: true
+    desc: Provision the .venv with the ONNX evaluation's Python dependencies.
+    summary: |
+      Ensures the project-local .venv (the same one conformance uses) exists and has
+      the onnx/requirements.txt deps — onnx, onnxruntime, sentencepiece, sacrebleu —
+      installed. They are kept out of the repo poetry env because onnxruntime is heavy
+      and only this evaluation needs it. Idempotent: the pip install is skipped once the
+      deps import. Every onnx:* python task depends on this, so the flow runs
+      hermetically under .venv/bin/python3, mirroring conformance.
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - '[ -d .venv ] || python3 -m venv .venv'
+      - |
+        if ! .venv/bin/python3 -c "import onnx, onnxruntime, sentencepiece, sacrebleu" 2>/dev/null; then
+          .venv/bin/python3 -m pip install --disable-pip-version-check -r onnx/requirements.txt
+        fi
+
+  download-model:
+    desc: Resolve + download the production en-ru float student .npz + vocab (from GCS).
+    summary: |
+      Resolves the float student model behind a *production* Firefox model and downloads it
+      into data/models/onnx/en-ru/, where onnx/model_npz.py looks. Rather than guess a
+      training run, it matches hashes: the Remote Settings model record's decompressedHash
+      (sha256 of the shipped intgemm bin) against each GCS run's exported/metadata.json — so
+      the float .npz is provably the one behind the shipped model. It also writes a
+      resolved.json with the marian modelConfig (dims/depths) the converter reads.
+
+      Pinned to RS version 3.0 (the en-ru `base` architecture) so the comparison lines up
+      with the existing rs/marian headline numbers (notes/09); the current production en-ru
+      is base-memory (v3.1) — drop --version to target it. See notes/16. Runs under poetry
+      so the shared RS + download helpers are importable.
+    dir: '{{.ROOT_DIR}}'
+    # No {{.CLI_ARGS}}: the pair/version are pinned here, and CLI_ARGS is global to the
+    # `task` invocation — so forwarding it would leak a parent task's args (e.g. the text
+    # from onnx:translate) into this download when it runs as a dependency.
+    cmds:
+      - poetry install --only utils --no-root
+      - >-
+        poetry run python -W ignore
+        {{.TASKFILE_DIR}}/../scripts/download_onnx_model.py
+        en ru --version 3.0
+        --models-dir {{.MODELS_DIR}}
+
+  export:
+    desc: Build the float32 ONNX encoder + decode-step graphs from the student .npz.
+    summary: |
+      Rebuilds onnx/models/encoder.onnx and decode_step.onnx from the resolved production
+      float .npz (data/models/onnx/en-ru/, fetched by onnx:download-model), with all dims
+      read from its resolved.json modelConfig. These float graphs are the dev scaffold
+      validated by onnx:validate; onnx:quantize
+      turns them into the shipped int8 artifact. Run this first — the other onnx tasks read
+      the graphs it writes.
+    deps: [venv, download-model]
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - .venv/bin/python3 onnx/export_encoder.py
+      - .venv/bin/python3 onnx/export_decoder.py
+
+  quantize:
+    desc: Dynamic-int8 quantize the float ONNX graphs (→ onnx/models/*.int8.onnx).
+    summary: |
+      Runs onnxruntime.quantization.quantize_dynamic over the float graphs to produce the
+      int8 versions and prints the size table. Needs onnx:export to have run first.
+    deps: [venv]
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - .venv/bin/python3 onnx/quantize.py
+
+  translate:
+    desc: Translate text through the exported ONNX graphs (float, or --int8).
+    summary: |
+      Drives the encoder-once + greedy decode-loop engine over onnxruntime. Text is passed
+      as a positional argument or piped over stdin (translated line by line); --int8
+      selects the quantized graphs. Needs onnx:export (and onnx:quantize for --int8).
+
+      Examples:
+        task onnx:translate -- "Hello, world."
+        task onnx:translate -- --int8 "Hello, world."
+        echo "Hello world." | task onnx:translate
+    deps: [venv, download-model]
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - .venv/bin/python3 onnx/engine.py {{.CLI_ARGS}}
+
+  dump:
+    desc: Dump fxtranslate reference tensors for the ONNX cross-check (→ onnx/testdata/).
+    summary: |
+      Runs the int8 fxtranslate engine (via the fxtranslate-oracle `dump` subcommand) on a
+      sentence and writes the encoder context + first-step logits + metadata into
+      onnx/testdata/. These are the reference tensors onnx:validate's Gate 1 checks the
+      numpy golden against — the engine is ground truth, as everywhere else in fxtranslate.
+      Uses the en-ru `base` int8 model with its shared vocab — the same base v3.0 the ONNX
+      graphs are built from, so the int8 reference and the float graphs pair up. Builds the
+      oracle in release on demand.
+
+      The int8 bin must be the base (v3.0) intgemm model at data/models/enru/ (get it with
+      `task download-model -- en ru`, which currently resolves the newer base-memory
+      v3.1 — see notes/16; a matching-version fetch is a follow-up).
+
+      Examples:
+        task onnx:dump
+        task onnx:dump -- "The quick brown fox."
+    deps: [download-model]
+    dir: '{{.TASKFILE_DIR}}/..'
+    vars:
+      MODEL: '{{.MODELS_DIR}}/enru/model.enru.intgemm.alphas.bin'
+      SRC_SPM: '{{.MODELS_DIR}}/onnx/en-ru/vocab.spm'
+      TRG_SPM: '{{.MODELS_DIR}}/onnx/en-ru/vocab.spm'
+      TEXT: '{{.CLI_ARGS | default "Hello, world. This is a test of the translation engine."}}'
+    cmds:
+      - cargo run --quiet --release -p fxtranslate-oracle -- dump {{.MODEL}} {{.SRC_SPM}} {{.TRG_SPM}} "{{.TEXT}}"
+
+  validate:
+    desc: Validate the ONNX graphs — numeric gate vs numpy + cross-check vs fxtranslate.
+    summary: |
+      Runs both feasibility gates from notes/15. Gate 2 (validate_onnx.py): every ONNX
+      tensor vs the numpy float golden within 1e-4, plus end-to-end string match. Gate 1
+      (validate_numpy.py): the numpy golden vs the fxtranslate int8 reference tensors
+      (argmax must agree; ~1% tensor diff is expected int8 noise). Needs onnx:export;
+      Gate 1 also needs onnx:dump to have written onnx/testdata/ (it is skipped with a
+      hint if those are missing).
+    deps: [venv, download-model]
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - .venv/bin/python3 onnx/validate_onnx.py
+      - .venv/bin/python3 onnx/validate_numpy.py
+
+  perf:
+    desc: Apples-to-apples block perf — ONNX vs fxtranslate vs marian vs Firefox.
+    summary: |
+      Runs scripts/final_comparison.py with the ONNX engine added as a fourth subject:
+      the same Frankenstein block corpus and the same en-ru base model through fxtranslate
+      (rust), marian block-bench (native), and the ONNX engine (onnx/blockbench.py under
+      .venv), plus the pasted Firefox Wasm perftest numbers. Reports words/s, tokens/s,
+      translate s, init ms, and settled/peak RSS per engine, model load excluded, ORT pinned
+      single-threaded. --onnx-precision float benchmarks the float graphs instead of int8.
+
+      Prerequisites (the script errors with a hint if any are missing):
+        - ONNX graphs built: task onnx:quantize (int8) — chains export + download-model
+        - block-bench built: task inference-build
+        - en-ru base v3.0 intgemm model: task download-model -- en ru --version 3.0
+
+      ONNX threading is a toggle: --onnx-threads 1 (default) is single-threaded and comparable
+      to the native rows; --onnx-threads 0 uses ORT's default multithreaded pool (faster decode,
+      more memory — fxtranslate is single-threaded and memory-optimized by design).
+
+      Examples:
+        task onnx:perf
+        task onnx:perf -- --onnx-threads 0        # ORT multithreaded
+        task onnx:perf -- --onnx-precision float
+        task onnx:perf -- --runs 6
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - python3 {{.TASKFILE_DIR}}/../scripts/final_comparison.py --onnx {{.CLI_ARGS}}
+
+  kernel-micro:
+    desc: Microbench ORT MatMulInteger (MLAS) at the same shapes as kernel-micro.
+    summary: |
+      Single-threaded ORT MatMulInteger GFLOP/s at the decoder/encoder shapes, the MLAS side of
+      the kernel comparison in notes/17. Caveat: includes per-run dispatch + int32 output
+      marshalling, so small-m numbers are a loose lower bound, not a clean kernel figure.
+    deps: [venv]
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - .venv/bin/python3 onnx/kernel_micro.py
+
+  quality:
+    desc: Quality + rough perf of the ONNX engines vs fxtranslate over a corpus.
+    summary: |
+      Translates ~50 varied English sentences through float ONNX, int8 ONNX, and the
+      fxtranslate int8 engine, and reports chrF / exact-match / token-overlap for each
+      engine pair (float ONNX is the anchor) plus indicative per-sentence wall-clock. Needs
+      onnx:export + onnx:quantize, and the oracle binary
+      (cargo build --release -p fxtranslate-oracle).
+    deps: [venv, download-model]
+    dir: '{{.TASKFILE_DIR}}/..'
+    cmds:
+      - .venv/bin/python3 onnx/quality.py

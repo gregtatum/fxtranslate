@@ -58,7 +58,7 @@ measured against every other engine for performance.
 ```sh
 task ggml:build
 task ggml:convert
-task onnx-dump
+task onnx:dump
 task ggml:validate
 task ggml:translate -- "Hello, world."
 task ggml:translate -- --float "Hello, world."
@@ -66,7 +66,7 @@ task ggml:perf
 ```
 
 Run `task ggml:build` to build libggml and the engine. Run `task ggml:convert` to produce
-`models/marian.float.gguf` and `models/marian.q8_0.gguf`. Run `task onnx-dump` first if you
+`models/marian.float.gguf` and `models/marian.q8_0.gguf`. Run `task onnx:dump` first if you
 want the fxtranslate int8 reference for Gate 1. That step is optional. Run `task
 ggml:validate` to check both gates. Use `task ggml:translate` to translate text by hand, for
 example `task ggml:translate -- "Hello, world."`. Add `--float` to use the float model

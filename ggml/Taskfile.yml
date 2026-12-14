@@ -10,8 +10,8 @@ version: '3'
 # reference as a single source of truth for the architecture and the gates.
 
 tasks:
-  # A child Taskfile can't depend on a parent task, so onnx-venv's provisioning is
-  # redeclared here (layered with the ggml-only gguf dep). onnx-download-model is
+  # A child Taskfile can't depend on a parent task, so onnx:venv's provisioning is
+  # redeclared here (layered with the ggml-only gguf dep). onnx:download-model is
   # heavier (GCS hash-matching) so rather than duplicate that logic it's shelled out
   # to via `task`, which isn't subject to the same restriction.
   venv:
@@ -28,9 +28,9 @@ tasks:
 
   download-model:
     internal: true
-    desc: Fetch the production en-ru float student .npz + vocab (shells out to onnx-download-model).
+    desc: Fetch the production en-ru float student .npz + vocab (shells out to onnx:download-model).
     cmds:
-      - task -d {{.TASKFILE_DIR}}/.. onnx-download-model
+      - task -d {{.TASKFILE_DIR}}/.. onnx:download-model
 
   build:
     desc: Build libggml (CPU-only) + compile the bare-libggml engine (ggml/marian_ggml).
@@ -47,7 +47,7 @@ tasks:
     desc: Convert the float student .npz to GGUF (float scaffold + Q8_0 shipped artifact).
     summary: |
       Rebuilds ggml/models/marian.{float,q8_0}.gguf from the resolved production float .npz
-      (data/models/onnx/en-ru/, fetched by onnx-download-model) via ggml/convert_marian_gguf.py,
+      (data/models/onnx/en-ru/, fetched by onnx:download-model) via ggml/convert_marian_gguf.py,
       reusing onnx/model_npz.py. The float file (F32 linears) is the Gate-2 dev scaffold; the
       Q8_0 file is the measured/shipped artifact. Prints the size table.
     deps: [venv, download-model]
@@ -102,7 +102,7 @@ tasks:
     summary: |
       Runs ggml/validate_ggml.py: Gate 2 checks the float graph against the numpy_ref golden
       (~1e-4, isolates graph bugs); Gate 1 cross-checks the Q8_0 graph against the fxtranslate
-      int8 dump (mutual top-K argmax; needs onnx/testdata/inferrs_*.f32 from `task onnx-dump`,
+      int8 dump (mutual top-K argmax; needs onnx/testdata/inferrs_*.f32 from `task onnx:dump`,
       else Gate 1 is skipped). Needs ggml:build and ggml:convert.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'

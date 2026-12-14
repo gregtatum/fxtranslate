@@ -82,7 +82,7 @@ this is only a map of which cluster to look in.
 | the C++ oracle | `inference-build`, `translate-reference`, `parity` |
 | perf and memory | `perf`, `kernel-micro`, `spec-probe`, `spec-bench` |
 | fixtures and goldens | `download-model`, `sample-corpus`, `make-blocks`, `spm-goldens`, `capture-bergamot-goldens` |
-| runtime evaluations | `onnx-*`, `ggml:*` (see [onnx/](./onnx/README.md), [ggml/](./ggml/README.md)) |
+| runtime evaluations | `onnx:*`, `ggml:*` (see [onnx/](./onnx/README.md), [ggml/](./ggml/README.md)) |
 | lint and release | `lint-black`, `lint-rust`, `lint-ci`, `publish` |
 
 ## CI

@@ -259,9 +259,9 @@ def main() -> None:
         needed = [ONNX_MODELS / f"encoder{suffix}", ONNX_MODELS / f"decode_step{suffix}"]
         missing = [p.name for p in needed if not p.exists()]
         if not VENV_PY.exists():
-            sys.exit(f"[final] .venv python not found at {VENV_PY} (run: task onnx-export)")
+            sys.exit(f"[final] .venv python not found at {VENV_PY} (run: task onnx:export)")
         if missing:
-            hint = "task onnx-quantize" if args.onnx_precision == "int8" else "task onnx-export"
+            hint = "task onnx:quantize" if args.onnx_precision == "int8" else "task onnx:export"
             sys.exit(f"[final] ONNX graphs missing: {', '.join(missing)} (build them: {hint})")
         onnx_cmd = [str(VENV_PY), str(ONNX_BLOCKBENCH), "--blocks", str(blocks)]
         onnx_cmd += ["--threads", str(args.onnx_threads)]

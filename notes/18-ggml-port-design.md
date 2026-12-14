@@ -221,7 +221,7 @@ Decoder batching (with compaction) and threading are **done**; the remaining lev
 ```sh
 task ggml:build             # libggml (CPU-only) from GGML_DIR=~/src/ggml + compile engine
 task ggml:convert           # float .npz -> marian.{float,q8_0}.gguf
-task onnx-dump              # (optional) inference-rs int8 reference for Gate 1
+task onnx:dump              # (optional) inference-rs int8 reference for Gate 1
 task ggml:validate          # Gate 2 + Gate 1
 task ggml:translate -- "Hello, world."
 task ggml:perf              # 4-way table (add --onnx for the full 5-way)

@@ -9,7 +9,7 @@ numpy reference, and engine consume `npz.DIM`, `npz.DEC_DEPTH`, ... exactly as b
 
 Which model is active is chosen by the `ONNX_MODEL_DIR` env var, else the default pair
 `data/models/onnx/en-ru` (the current ONNX evaluation target). Run
-`task onnx-download-model` first — the config constants can't be known until it has.
+`task onnx:download-model` first — the config constants can't be known until it has.
 
 Weights in the .npz are stored logically ``[in, out]`` (see SPEC "Weight orientation"), so
 a linear layer is a plain ``MatMul(x[.,in], W[in,out])`` with no transpose. Biases are
@@ -37,7 +37,7 @@ _RESOLVED_PATH = _MODEL_DIR / "resolved.json"
 def _load_resolved() -> dict:
     if not _RESOLVED_PATH.exists():
         raise SystemExit(
-            f"[model] {_RESOLVED_PATH} not found — run `task onnx-download-model` "
+            f"[model] {_RESOLVED_PATH} not found — run `task onnx:download-model` "
             f"(or set ONNX_MODEL_DIR) to resolve the production float model first."
         )
     return json.loads(_RESOLVED_PATH.read_text())
