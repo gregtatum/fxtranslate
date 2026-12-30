@@ -43,15 +43,12 @@ CHECKS = [
     {"task": "lint-ci", "label": "Lint CI"},
     {"task": "test", "label": "Rust Tests", "heavy": True},
     {"task": "conformance", "label": "CLI Conformance", "heavy": True},
+    {"task": "test-py", "label": "Python Tests", "heavy": True},
     {"task": "inference-build", "label": "Build Inference Engine", "heavy": True},
 ]
 
-# The heavy checks (Rust Tests, CLI Conformance, Build Inference Engine) each
-# spin up a build/test that saturates every core (cargo-nextest, cargo + wasm
-# builds, cmake -j). Running them concurrently oversubscribes the CPU and thrashes:
-# on a 6-performance-core machine, the three heavy checks measured ~19s racing
-# against each other vs ~12s serialized. So we cap heavy checks to one at a time
-# while letting the light (IO/startup-bound) checks run fully in parallel.
+# Heavy checks saturate the CPU and share build targets, so they run one at a
+# time; the light ones fan out in parallel.
 MAX_CONCURRENT_HEAVY = 1
 _heavy_slots = threading.Semaphore(MAX_CONCURRENT_HEAVY)
 

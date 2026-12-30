@@ -172,6 +172,27 @@ jobs:
           .venv-conformance/bin/pip install --upgrade pip maturin
       - run: task conformance
 
+  test-py:
+    # The Python binding's hermetic pytest suite (no network, no model). The task's
+    # build-py-conformance dep creates the project-local .venv and `maturin develop`s
+    # the extension into it; the task then runs pytest under that same
+    # .venv/bin/python3, so no venv activation is needed here — only maturin on PATH.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install maturin
+        run: pip install maturin
+      - run: task test-py
+
   test-portable:
     # The "runs everywhere" contract: the pure-Rust scalar kernel must build with
     # no C++ toolchain and pass. `fast,portable` keeps the gemmology feature (so the
