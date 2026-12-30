@@ -34,9 +34,8 @@ from pathlib import Path
 import translate_common as common
 
 CRATE = Path(__file__).resolve().parent.parent
-REPO = CRATE.parent
 BIN = CRATE / "target/release/fxtranslate-oracle"
-BLOCK_BENCH = REPO / "inference/build/src/app/block-bench"
+BLOCK_BENCH = CRATE / "inference/build/src/app/block-bench"
 DEFAULT_BLOCKS = CRATE / "corpora/frankenstein-en.blocks.txt"
 # The ONNX engine runs under the project .venv (onnxruntime lives there, not in poetry);
 # blockbench.py emits the same [block] spans as the native tools. See notes/16.
