@@ -399,16 +399,17 @@ tasks:
 
       NOT in the fast `task check` / CI: it needs the real models (~150MB/pair,
       downloaded on first use into the fxtranslate cache) and is slow — like
-      parity. Build the CLIs it drives (conformance builds them; or run
-      `cargo build -p fxtranslate-cli` and `task build-wasm` first).
+      parity. Its deps build the three CLIs it drives, and it runs under the same
+      .venv/bin/python3 as Pass A so the python binding is exercised, not SKIPped.
 
       Examples:
         task conformance-corpus                 # every CLI vs the 200-line golden
         task conformance-corpus -- --limit 30   # quick slice
         task conformance-corpus -- --only npm   # just the npm binding
+    deps: [build-cli, build-wasm, build-py-conformance]
     dir: '{{.TASKFILE_DIR}}'
     cmds:
-      - python3 {{.TASKFILE_DIR}}/scripts/conformance_translate.py {{.CLI_ARGS}}
+      - '{{.TASKFILE_DIR}}/.venv/bin/python3 {{.TASKFILE_DIR}}/scripts/conformance_translate.py {{.CLI_ARGS}}'
 
   capture-bergamot-goldens:
     desc: Capture plain-text translation goldens from the REAL Bergamot WASM engine.
