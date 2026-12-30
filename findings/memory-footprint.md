@@ -83,12 +83,25 @@ into the mapped file rather than reading the whole file into an owned buffer and
 per tensor. The pages become clean and file-backed — reclaimable under pressure — instead
 of dirty anonymous heap. Worth about 21 MiB settled, with bit-identical output.
 
-**A page-returning allocator, in the benchmark binary only.** Swapping in jemalloc took
-settled RSS from 251 to 149 MiB, by far the largest single lever. Note that this is a
-property of the *binary*, not the engine: `fxtranslate-oracle --features fast` enables it
-for perf runs, while the published `fxtranslate` library and `fxtranslate-cli` leave the
-allocator to the host program. An embedder gets the engine's layout wins and chooses its
-own allocator.
+**A page-returning allocator, in the benchmark binary only.** This is by far the largest
+single lever:
+
+| allocator | settled MiB | peak MiB | words/s |
+|---|--:|--:|--:|
+| system libmalloc | 248.7 | 248.7 | 1283 |
+| jemalloc, default decay | 145.9 | 165.3 | 1271 |
+| jemalloc, `dirty/muzzy_decay_ms:0` | 124.7 | 146.4 | 1221 |
+
+The shipped decay setting buys −103 MiB at essentially no throughput cost; aggressive purge
+buys −124 MiB for about 5%. The aggressive figure is the meaningful one, because 124.7 MiB
+is almost exactly the live-memory floor: ~86 MiB of live Rust heap plus the ~41 MiB of
+gemmology packed weights. The allocator reaches the floor, which confirms the retention was
+the allocator's and not the engine's.
+
+Note this is a property of the *binary*, not the engine: `fxtranslate-oracle --features
+fast` enables jemalloc for perf runs, while the published `fxtranslate` library and
+`fxtranslate-cli` leave the allocator to the host program. An embedder gets the engine's
+layout wins and chooses its own allocator.
 
 **Vocabulary sharing.** Shared-vocab models need one embedding table; the encoder reads the
 decoder's rather than cloning it. Split-vocab models — CJK pairs — genuinely have two
@@ -102,10 +115,20 @@ large, and absent memory pressure the system allocator retains freed pages in it
 rather than returning them. RSS therefore climbs to the working-set high-water mark during
 the first part of a run and then stays flat.
 
-This is retention, not leakage — heap profiling shows about a kilobyte live at exit. It is
-also why the allocator choice above dominates: reducing the churn itself was tried and
-moved neither throughput nor settled RSS, while swapping the allocator moved settled RSS by
-100 MiB.
+This is retention, not leakage — heap profiling shows about a kilobyte live at exit.
+
+**Reducing the churn itself does nothing, and this was measured rather than assumed.** A
+capacity-keyed buffer pool with lease-on-drop semantics, cleared per block, was built and
+benchmarked: it halved churn from 8.15 GB to 3.92 GB and moved *neither* settled RSS (249
+MiB both ways) nor throughput (within noise). It was reverted — the threading surface and
+the per-block-clear invariant bought nothing a user could observe. Removing the per-block
+clear made it actively worse, raising peak live heap from 86 MB to 226 MB by hoarding
+buffers across activation sizes that vary widely between the encoder and a shrinking
+decoder batch.
+
+The lesson generalizes: allocation churn is allocator *traffic*, while settled RSS is what
+the allocator *retains*. Optimizing the first does not move the second. Churn is a
+diagnostic for finding redundant work, not a goal.
 
 ## A measurement caveat worth remembering
 
