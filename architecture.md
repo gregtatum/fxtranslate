@@ -62,6 +62,8 @@ The vast majority of a translation model's work is matrix multiplication. By def
 
 The exact int8 math differs by CPU, since different chips offer different instructions for doing it quickly. This project ships several interchangeable backends and picks whichever one the current machine supports, falling back to a plain, portable version when none apply. See [gemm-backends.md](./gemm-backends.md) for what those backends are and how one gets chosen.
 
+For the formal version of everything above — the per-sublayer equations, the SSRU derivation, and the weight naming map — see [model-spec.md](./model-spec.md).
+
 ### The two containers
 
 Every model ships two ways: a quantized int8 file, used in production, and a plain float32 file with the exact same trained weights, used only to check the quantized version's quality against an unquantized reference. This engine can load either one and detects automatically which kind it was given.

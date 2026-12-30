@@ -1,13 +1,17 @@
-# Firefox Translations model architecture
+# Model specification
 
-This documents the internal structure of the shipped Firefox Translations models (the "Bergamot
-student") as reconstructed from the reference engine and the recorded trace during the inference-rs
-port. The encoder is a textbook Vaswani transformer; the decoder is **not** — its autoregressive
+The precise internal structure of the shipped Firefox Translations models (the "Bergamot
+student"), reconstructed from the reference engine and its recorded trace while building
+fxtranslate. For the prose explanation of how a sentence gets translated, read
+[architecture.md](./architecture.md) first — this is the formal version of the same subject,
+written for someone porting the model to another runtime. The encoder is a textbook Vaswani transformer; the decoder is **not** — its autoregressive
 sublayer is an **SSRU** (Simpler Simple Recurrent Unit), which is badly under-documented. The bulk
 of this file is spent making that precise and contrasting it with standard self-attention.
 
-Everything below is the `int8shiftAlphaAll` en→fr model; other pairs share the architecture (see
-[04-finalize-plan.md](./04-finalize-plan.md) for the config audit). Source references are to
+Everything below is the `int8shiftAlphaAll` en→fr model; other pairs share the architecture, with
+dimensions and depths that vary by model (see
+[findings/production-model-resolution.md](./findings/production-model-resolution.md) — "latest"
+can be a different architecture, not merely a newer model). Source references are to
 `inference/marian-fork/src`.
 
 ## Model at a glance
@@ -294,8 +298,8 @@ Layer weights follow marian's prefix scheme; these are the names in the model fi
 | Decoder FFN | `decoder_l{i}_ffn_{W1,b1,W2,b2}`, `decoder_l{i}_ffn_ffn_ln_{scale,bias}` |
 
 Each int8 weight also carries a quantization multiplier (`*_QuantMultA` in the file / appended to the
-weight); the affine's `unquant_mult = 1/(q_A q_B)`. See [01-build-plan.md](./01-build-plan.md) for the
-int8 GEMM and [04-finalize-plan.md](./04-finalize-plan.md) for how these compose into a full translation.
+weight); the affine's `unquant_mult = 1/(q_A q_B)`. See [gemm-backends.md](./gemm-backends.md) for
+the int8 GEMM and how accumulator width differs between backends.
 
 ## References
 

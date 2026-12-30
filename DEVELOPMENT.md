@@ -26,7 +26,36 @@ For comparing fxtranslate against Marian, strict byte-equality checks break beca
 
 The Marian fork was modified to allow `task inference-build` to be built without Docker on Apple Silicon machines.
 
-The engine is validated at the **op-level** with intermediate tensors recorded from reference. It is also evaluated **end-to-end** against reference translations (`task parity`).
+### Why the native build is a valid oracle
+
+This is the detail that makes the whole arrangement work. Marian dispatches its int8 matmul at
+compile time, and on ARM it historically selected Ruy — a *different algorithm* from the
+`int8shiftAlphaAll` (shifted, precomputed-alpha) path that x86 and WASM run through intgemm. A
+plain native ARM build would therefore be correct for the float path but **not** a bit-level
+reference for the quantized one.
+
+[gemmology](https://github.com/mozilla/gemmology) resolves it: it reimplements intgemm's
+algorithm and API on top of xsimd with real NEON kernels, so a native ARM build runs the *same*
+int8 numerics as x86 and WASM, within reduction-order tolerance. `task inference-build` enables
+it automatically on ARM. That is what makes the host build usable as the reference-trace oracle
+with no Docker and no cross-compilation.
+
+### The two granularities
+
+The engine is validated at the **op level** — each op is fed the exact input tensors recorded
+from the reference and its output compared — and **end to end** against reference translations
+(`task parity`). The op level catches the large majority of parity bugs, because each op becomes
+an independently verifiable pure function with golden fixtures.
+
+Between them sits the **graph replay**, which recomputes each node from its children in the
+trace and reports the first divergence. It is a bisector for ordering and assembly bugs once the
+ops themselves are trusted. Note its blind spot: a node whose inputs are trace leaves is passed
+through rather than recomputed, so replay cannot check a value it treats as given — see
+[findings/decoder-start-token.md](./findings/decoder-start-token.md) for a bug that lived
+exactly there.
+
+Comparisons use a tight numerical tolerance rather than bit-exactness, because the int8 GEMM
+path and threaded reductions make exact matching brittle across reduction orders.
 
 ### Recording a reference trace
 
