@@ -9,9 +9,6 @@ version: '3'
 # against a numpy float golden and the fxtranslate engine, and quantizes to int8. Heavier
 # deps (onnxruntime) go in the project-local .venv, not poetry.
 
-vars:
-  MODELS_DIR: '{{.TASKFILE_DIR}}/../data/models'
-
 tasks:
   # A child Taskfile can't depend on a parent task, so poetry-install-utils's provisioning
   # (used by download-model) is redeclared inline rather than depended on.
