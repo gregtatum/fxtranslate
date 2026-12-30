@@ -33,7 +33,7 @@ tasks:
       the .npz is provably the one behind the shipped model.
 
       Pinned to RS version 3.0 (the en-ru `base` architecture) so the comparison lines up
-      with the existing headline numbers. See notes/16.
+      with the existing headline numbers. See findings/production-model-resolution.md.
     dir: '{{.ROOT_DIR}}'
     # No {{.CLI_ARGS}}: the pair/version are pinned here, and CLI_ARGS is global to the
     # `task` invocation, so forwarding it would leak a parent task's args into this
@@ -93,7 +93,7 @@ tasks:
 
       The int8 bin must be the base (v3.0) intgemm model at data/models/enru/, matching the
       version the ONNX graphs are built from; `task download-model -- en ru` currently
-      resolves the newer v3.1 (see notes/16).
+      resolves the newer v3.1 (see findings/production-model-resolution.md).
 
       Examples:
         task onnx:dump

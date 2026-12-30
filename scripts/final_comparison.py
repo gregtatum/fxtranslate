@@ -38,7 +38,7 @@ BIN = CRATE / "target/release/fxtranslate-oracle"
 BLOCK_BENCH = CRATE / "inference/build/src/app/block-bench"
 DEFAULT_BLOCKS = CRATE / "corpora/frankenstein-en.blocks.txt"
 # The ONNX engine runs under the project .venv (onnxruntime lives there, not in poetry);
-# blockbench.py emits the same [block] spans as the native tools. See notes/16.
+# blockbench.py emits the same [block] spans as the native tools. See findings/runtime-comparison.md.
 VENV_PY = CRATE / ".venv/bin/python3"
 ONNX_BLOCKBENCH = CRATE / "onnx/blockbench.py"
 ONNX_MODELS = CRATE / "onnx/models"

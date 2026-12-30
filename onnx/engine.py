@@ -43,7 +43,7 @@ class Engine:
         # ORT's default (a thread pool sized to the machine — the multithreaded config). Default
         # 1 so perf numbers are comparable to the single-threaded native rs/marian baselines; set
         # 0 to measure the speed/memory tradeoff of ORT multithreading (fxtranslate is
-        # single-threaded and memory-optimized on purpose). See notes/16.
+        # single-threaded and memory-optimized on purpose). See findings/runtime-comparison.md.
         opts = ort.SessionOptions()
         if threads > 0:
             opts.intra_op_num_threads = threads
