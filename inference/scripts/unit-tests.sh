@@ -4,9 +4,6 @@ set -e
 # Run script from the context of inference directory
 cd "$(dirname $0)/.."
 
-# Ensure script is running within docker
-python3 ./scripts/detect_docker.py inference-test
-
 # Check if build/src/tests/units directory exists
 if [ ! -d "build/src/tests/units" ]; then
     echo "Directory build/src/tests/units does not exist. Running build."

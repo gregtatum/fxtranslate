@@ -4,9 +4,6 @@ set -e
 # Run script from the context of inference directory
 cd "$(dirname $0)/.."
 
-# Ensure script is running within docker
-python3 ./scripts/detect_docker.py inference-clean
-
 # List of directories to clean
 dirs=("build" "build-wasm" "emsdk")
 
