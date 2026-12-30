@@ -1,19 +1,16 @@
 version: '3'
 
-# Sub-Taskfile for the ggml/llama.cpp port evaluation (notes/18-ggml-port-design.md),
-# included from the root Taskfile under the `ggml` namespace — tasks are invoked as
-# `task ggml:<task>` from anywhere in the repo. {{.TASKFILE_DIR}} is this directory;
-# {{.TASKFILE_DIR}}/.. is the repo root, where the shared .venv and the onnx/ eval live.
+# ggml/llama.cpp port evaluation (notes/18-ggml-port-design.md), included from the root
+# Taskfile — tasks run as `task ggml:<task>` from anywhere in the repo.
 #
-# A clean-room GGUF converter + a compiled libggml engine, the ggml analog of the onnx/
-# eval. Reuses onnx/model_npz.py, onnx/numpy_ref.py, onnx/tokenizer.py and the ONNX int8
-# reference as a single source of truth for the architecture and the gates.
+# A clean-room GGUF converter plus a compiled libggml engine, the ggml analog of the onnx/
+# eval. It reuses the onnx/ numpy reference and tokenizer as a single source of truth for
+# the architecture and the gates.
 
 tasks:
   # A child Taskfile can't depend on a parent task, so onnx:venv's provisioning is
-  # redeclared here (layered with the ggml-only gguf dep). onnx:download-model is
-  # heavier (GCS hash-matching) so rather than duplicate that logic it's shelled out
-  # to via `task`, which isn't subject to the same restriction.
+  # redeclared here with the ggml-only gguf dep layered on. onnx:download-model is instead
+  # shelled out to via `task`, which isn't subject to the same restriction.
   venv:
     internal: true
     desc: Ensure the .venv has gguf (on top of the onnx deps) for the ggml converter.
@@ -35,10 +32,8 @@ tasks:
   build:
     desc: Build libggml (CPU-only) + compile the bare-libggml engine (ggml/marian_ggml).
     summary: |
-      Runs ggml/build.sh: builds the ggml static libs (CPU-only, no Metal/BLAS/OpenMP)
-      from a local ggml checkout (GGML_DIR, default ~/src/ggml — a sibling checkout like
-      marian-dev/gemmology) into ggml/build-ggml/, then compiles ggml/marian_ggml.cpp
-      against them. Idempotent; re-links only when sources change.
+      Builds the ggml static libs from a local ggml checkout (GGML_DIR, default ~/src/ggml)
+      and compiles ggml/marian_ggml.cpp against them. Idempotent.
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
       - bash ggml/build.sh
@@ -47,10 +42,8 @@ tasks:
     desc: Convert the float student .npz to GGUF (float scaffold + Q8_0 shipped artifact).
     summary: |
       Rebuilds ggml/models/marian.{float,q8_0}.gguf from the resolved production float .npz
-      (data/models/onnx/en-ru/, fetched by onnx:download-model) via ggml/convert_marian_gguf.py,
-      reusing onnx/model_npz.py. The float file (F32 linears) is the dev scaffold diffed
-      against the numpy_ref golden; the Q8_0 file is the measured/shipped artifact. Prints
-      the size table.
+      and prints the size table. The float file is the dev scaffold diffed against the
+      numpy golden; the Q8_0 file is the measured/shipped artifact.
     deps: [venv, download-model]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -59,10 +52,8 @@ tasks:
   convert-vocab:
     desc: Emit vocab-only GGUFs from the Marian .spm vocabs (for the tokenizer gate).
     summary: |
-      Runs ggml/convert_spm_gguf.py for each reference .spm (en-fr, en-ja src/trg, en-ru),
-      writing ggml/models/<name>.vocab.gguf: the SentencePiece piece list + scores + types,
-      the precompiled_charsmap, and the whitespace flags, under general.architecture=t5 so
-      llama.cpp loads it via the UGM tokenizer in --vocab-only mode. Feeds ggml:tok-parity.
+      Writes ggml/models/<name>.vocab.gguf for each reference .spm, shaped so llama.cpp
+      loads them through its UGM tokenizer in --vocab-only mode. Feeds ggml:tok-parity.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -74,11 +65,10 @@ tasks:
   tok-parity:
     desc: Tokenizer gate — llama.cpp UGM tokenizer vs the Marian SentencePiece oracle, byte-exact.
     summary: |
-      Runs ggml/tokenizer_parity.py: for each (vocab GGUF, corpus, golden) it tokenizes every
-      line with llama-tokenize (vocab-only, no bos/eos) and diffs the ids against the upstream
-      spm_encode goldens (en-fr, en-ja) or the shipping spm.rs reference (en-ru). PASS = 100%
-      exact on all corpora. Needs the vocab GGUFs (ggml:convert-vocab) and llama-tokenize
-      built on branch marian-arch (set LLAMA_TOKENIZE, default ~/src/llama.cpp/build/bin).
+      Tokenizes every corpus line with llama-tokenize and diffs the ids against the Marian
+      goldens. PASS is 100% exact on all corpora. Needs the vocab GGUFs
+      (ggml:convert-vocab) and llama-tokenize built on branch marian-arch (set
+      LLAMA_TOKENIZE, default ~/src/llama.cpp/build/bin).
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -87,8 +77,8 @@ tasks:
   translate:
     desc: Translate text through the ggml engine (tokenize -> binary decode -> detokenize).
     summary: |
-      Drives ggml/marian_ggml decode over the shared SPM. Text is a positional arg or stdin;
-      --float selects the float GGUF (default Q8_0). Needs ggml:build and ggml:convert.
+      Text is a positional arg or stdin; --float selects the float GGUF (default Q8_0).
+      Needs ggml:build and ggml:convert.
 
       Examples:
         task ggml:translate -- "Hello, world."
@@ -101,12 +91,10 @@ tasks:
   validate:
     desc: Three checks — float vs numpy golden, Q8_0 vs intgemm int8, and batch invariance.
     summary: |
-      Runs ggml/validate_ggml.py. float vs numpy golden pins the float graph against the
-      numpy_ref golden (~1e-4, isolates graph bugs). Q8_0 vs intgemm int8 cross-checks the
-      Q8_0 graph against the fxtranslate int8 dump (mutual top-K argmax; needs
-      onnx/testdata/inferrs_*.f32 from `task onnx:dump`, else it is skipped). batch
-      invariance decodes a block batched and per-sentence and requires token-identical
-      output. Needs ggml:build and ggml:convert.
+      Pins the float graph against the numpy golden (isolates graph bugs), cross-checks the
+      Q8_0 graph against the fxtranslate int8 dump (needs `task onnx:dump`, else skipped),
+      and requires a block to decode identically batched and per-sentence. Needs ggml:build
+      and ggml:convert.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -115,10 +103,9 @@ tasks:
   llama-convert:
     desc: Convert the float student .npz to a llama.cpp `marian` GGUF (for encoder parity).
     summary: |
-      Runs ggml/convert_marian_llama.py: repackages the proven weight math into the shape
-      llama.cpp's LLM_ARCH_MARIAN expects (standard KV keys, enc.blk.N.* tensor names, the
-      SentencePiece vocab embedded for the UGM tokenizer). Encoder-only (F32 linears
-      for parity); writes ggml/models/marian-llama.float.gguf. Needs the resolved en-ru npz.
+      Repackages the proven weight math into the shape llama.cpp's LLM_ARCH_MARIAN expects.
+      Encoder-only and float, for parity; writes ggml/models/marian-llama.float.gguf. Needs
+      the resolved en-ru npz.
     deps: [venv, download-model]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -127,10 +114,9 @@ tasks:
   llama-build:
     desc: Build CPU libllama (marian-arch) + the encoder-parity driver (marian_encoder_dump).
     summary: |
-      Runs ggml/build_llama.sh: configures/builds a CPU-only libllama from LLAMA_DIR
-      (default ~/src/llama.cpp, branch marian-arch) into build-cpu/, then compiles
-      ggml/marian_encoder_dump.cpp against it. The driver runs LLM_ARCH_MARIAN's encoder
-      (pooling NONE + embeddings) and dumps [n_embd, seq] for the parity gate.
+      Builds a CPU-only libllama from LLAMA_DIR (default ~/src/llama.cpp, branch
+      marian-arch) and compiles the driver that runs LLM_ARCH_MARIAN's encoder and dumps
+      its output for the parity gate.
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
       - bash ggml/build_llama.sh
@@ -138,9 +124,8 @@ tasks:
   llama-encoder:
     desc: Encoder gate — the llama.cpp `marian` encoder vs the numpy_ref float golden (< 1e-4).
     summary: |
-      Runs ggml/validate_llama_encoder.py: feeds the fixed sentence's exact source ids
-      through marian_encoder_dump and diffs the encoder context against numpy_ref.encode to
-      abs max < 1e-4. Needs ggml:llama-build and ggml:llama-convert.
+      Diffs the llama.cpp encoder context against the numpy golden. Needs ggml:llama-build
+      and ggml:llama-convert.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -149,12 +134,9 @@ tasks:
   llama-decoder:
     desc: Decoder gate — the llama.cpp `marian` SSRU decoder vs numpy_ref + bare-libggml.
     summary: |
-      Runs ggml/validate_llama_decoder.py through marian_decoder_dump (a libllama two-phase
-      driver: llama_encode -> greedy llama_decode, threading the SSRU cell state via llama.cpp's
-      recurrent memory). first-step logits: vs numpy_ref (< 1e-3, argmax match). end-to-end
-      greedy ids: vs bare-libggml float (id-identical). Needs ggml:llama-build,
-      ggml:llama-convert, and (for the greedy-ids check) the bare-libggml engine + GGUF
-      (ggml:build/convert).
+      Checks first-step logits against the numpy golden and end-to-end greedy ids against
+      the bare-libggml float engine. Needs ggml:llama-build and ggml:llama-convert, plus
+      ggml:build/convert for the greedy-ids check.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -163,13 +145,10 @@ tasks:
   llama-quality:
     desc: Decoder quality gate — chrF parity of the llama.cpp `marian` decoder vs bare-libggml.
     summary: |
-      Runs ggml/quality_llama_decoder.py: translates a slice of the shared English corpus
-      through llama.cpp and bare-libggml (en->ru), detokenizes with the target SPM, and reports
-      corpus chrF (llama.cpp vs the bare-libggml float anchor) + exact output-id match.
-      Float-vs-float is the
-      same weight math so it should be ~100; the Q8_0 rows are a quantized sanity check.
-      Pass -n N for the sentence count (default 100). Needs the bare-libggml engine + both
-      GGUF pairs.
+      Translates a slice of the shared English corpus through llama.cpp and bare-libggml
+      and reports corpus chrF plus exact output-id match, with bare-libggml float as the
+      anchor. Pass -n N for the sentence count. Needs the bare-libggml engine and both GGUF
+      pairs.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -178,11 +157,9 @@ tasks:
   perf:
     desc: Apples-to-apples block perf — ggml vs fxtranslate vs marian vs Firefox.
     summary: |
-      Runs scripts/final_comparison.py with the ggml engine added as a subject: the same
-      Frankenstein block corpus and en-ru base model through fxtranslate (rust), marian
-      block-bench (native), and ggml/marian_ggml (Q8_0, compiled binary — a fair RSS peer,
-      unlike the Python+ORT ONNX row). Single-threaded to match the native rows.
-      --ggml-precision float benchmarks the float GGUF; --ggml-threads N sets ggml CPU threads.
+      Adds the ggml engine as a subject to the shared block comparison. Single-threaded to
+      match the native rows; --ggml-precision float benchmarks the float GGUF and
+      --ggml-threads N sets the thread count.
 
       Prerequisites (the script errors with a hint if any are missing):
         - ggml engine + GGUFs: task ggml:build && task ggml:convert
@@ -192,7 +169,7 @@ tasks:
       Examples:
         task ggml:perf
         task ggml:perf -- --ggml-precision float
-        task ggml:perf -- --onnx        # add the ONNX row too (full 5-way)
+        task ggml:perf -- --onnx        # add the ONNX row too
     dir: '{{.ROOT_DIR}}'
     cmds:
       - python3 {{.TASKFILE_DIR}}/../scripts/final_comparison.py --ggml {{.CLI_ARGS}}
