@@ -112,8 +112,16 @@ minibatch more aggressively, yielding fewer and larger calls with more B-reuse. 
 a difference in kernel speed.
 
 On the larger `base` model fxtranslate is more GEMM-bound than on the smaller en→fr
-student (81% against 73.5%), where the full-vocab output projection alone accounts for
-most of decode self-time.
+student (81% against 73.5%). Everything outside the kernel is small and diffuse: argmax
+over the logits around 6%, activation quantize/dequantize around 5%, attention assembly
+around 3%, layer normalization under 3%.
+
+**The full-vocab output projection is the single largest cost in the engine** — on the
+student model it alone outweighed everything else combined before the kernel swap. It runs
+every decode step across all 32k vocabulary rows, which is the quantitative reason
+shortlisting exists: a shortlist shrinks exactly this matmul. It is off by default here, on
+both sides of every comparison above. The projection batches the step's active rows into
+one call rather than running per row, which matters more as blocks get longer.
 
 ## Threading
 
