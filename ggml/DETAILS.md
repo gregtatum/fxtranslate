@@ -9,7 +9,7 @@ This is the bare-libggml route. It is a binary with its own encoder and decoder
 eval's clean room route. A heavier route builds real `LLM_ARCH_MARIAN` support directly into
 llama.cpp. That heavier route is the actual product path.
 
-See `../notes/18-ggml-port-design.md` for the full design, the validation checks, and the
+See [`../findings/ggml-ports.md`](../findings/ggml-ports.md) for the full design, the validation checks, and the
 results. See `SPEC.md` in `../onnx/` for the model architecture, since the model is
 identical.
 
@@ -79,7 +79,7 @@ add `--onnx` to include the ONNX engine too.
 ## Results
 
 These results use the en-ru base v3.0 model at one thread unless noted otherwise. See
-`notes/18` for the full detail.
+[`../findings/ggml-ports.md`](../findings/ggml-ports.md) for the full detail.
 
 Float versus the numpy golden passed, with an encoder absolute max difference of 7.3e-7 and
 a logits difference of 2.3e-5.
@@ -105,7 +105,7 @@ threads are added.
 Single thread ggml runs at 0.6 times fxtranslate's speed. At four threads it reaches 1.6
 times fxtranslate and 1.5 times marian, both of which run single threaded by design, while
 using a third of ONNX's memory. ggml scales about 2.5 to 3 times going from one thread to
-four or six threads. ORT only gained about 9% over that same range, per `notes/16`. Decoder
+four or six threads. ORT only gained about 9% over that same range, per [`../findings/runtime-comparison.md`](../findings/runtime-comparison.md). Decoder
 batching adds only about 5% on this per sentence shaped corpus, though it reaches 1.38 times
 per token on uniform multi sentence batches. Threads are what actually make ggml fast. See
-`../notes/18-ggml-port-design.md` for the full optimization pass.
+[`../findings/ggml-ports.md`](../findings/ggml-ports.md) for the full optimization pass.

@@ -1,7 +1,7 @@
 # Clean-room ONNX exporter — consolidated spec
 
 Authoritative reference for the Python clean-room ONNX converter (route B in
-`notes/15-onnx-port.md`). Derived from three source-of-truth passes over the
+[`DETAILS.md`](./DETAILS.md)). Derived from three source-of-truth passes over the
 `fxtranslate` engine; the engine is ground truth, not any external exporter.
 
 ## Goal & pipeline

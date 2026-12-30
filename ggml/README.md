@@ -13,5 +13,5 @@ rather than running a standalone engine.
 
 See [`DETAILS.md`](./DETAILS.md) for the full pipeline, a file by file breakdown, how to run
 it, and the current results. See
-[`../notes/18-ggml-port-design.md`](../notes/18-ggml-port-design.md) for the design history
+[`../findings/ggml-ports.md`](../findings/ggml-ports.md) for the design history
 behind these choices.
