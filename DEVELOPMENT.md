@@ -120,7 +120,15 @@ this is only a map of which cluster to look in.
 
 ## Conventions
 
-- **`notes/`** is numbered, append-only AI design and analysis history. Nothing in it is edited to stay current. Read the highest numbers for present thinking and treat low numbers as a record of what was believed then.
+- **`findings/`** records what we measured and what it means — one subject per file, named by
+  subject rather than numbered. Unlike the notes directory it replaced, a finding is **edited in
+  place** when something is re-measured; git history holds what it used to say, so a reader never
+  has to work out which number is current. Each one opens with enough context to know whether it
+  still applies. Two rules keep it from drifting back into narrative: a finding records
+  measurements and never recommendations — if measuring produced a to-do, it goes to `issues/`
+  with a link — and a finding may cite committed code, scripts, and corpora, but not other prose,
+  which rots or gets deleted underneath it.
+- **`issues/`** is intent, with an open and closed lifecycle. Plans live here, not in `findings/`.
 - **`artifacts/`** is entirely gitignored and holds generated output — traces, profiles, goldens. Nothing in it is a source of truth.
 - **`corpora/`** holds committed fixtures with `.sha256` companions, so a changed corpus is a visible change rather than a silently different benchmark.
 - **`scripts/`** is driven through `task`, not run directly. `statusboard.py` is shared by `check` and the release publisher so the two boards read as one family.

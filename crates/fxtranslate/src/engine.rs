@@ -126,7 +126,7 @@ pub struct BlockCounts {
     pub tokens: usize,
 }
 
-/// Acceptance probe for speculative decoding (notes/21), one sentence.
+/// Acceptance probe for speculative decoding (see findings/speculative-decoding.md), one sentence.
 ///
 /// The probe runs **ordinary full-vocab greedy** — the shortlist never decides a
 /// token — and at each decode step records whether the full-vocab argmax lies in
@@ -487,7 +487,7 @@ impl Engine {
         out
     }
 
-    /// Acceptance probe for shortlist-as-draft speculative decoding (notes/21).
+    /// Acceptance probe for shortlist-as-draft speculative decoding (see findings/speculative-decoding.md).
     /// Decodes `src_ids` with **full-vocab greedy** — identical token
     /// choices to [`greedy`] on a shortlist-free engine — and returns, per step,
     /// whether that step's full-vocab argmax is in the sentence's shortlist
@@ -532,7 +532,7 @@ impl Engine {
         })
     }
 
-    /// Speculative greedy decode (notes/21): use the lexical shortlist as a cheap
+    /// Speculative greedy decode (see findings/speculative-decoding.md): use the lexical shortlist as a cheap
     /// *draft* and the full-vocab projection as the *verifier*. Each round drafts
     /// up to `k` tokens autoregressively with the shortlisted projection (small
     /// candidate set → cheap), then verifies all `k` at once with **one** full-vocab
@@ -557,7 +557,7 @@ impl Engine {
     /// draft steps cost more than the collapsed projection hauls save. It is kept
     /// because it is proven byte-identical to [`greedy`] and the tradeoff may flip on
     /// other hardware, but nothing enables it by default. See the NEGATIVE RESULT
-    /// section of notes/21.
+    /// section of findings/speculative-decoding.md.
     pub fn greedy_speculative(&self, src_ids: &[u32], k: usize) -> Vec<u32> {
         assert!(k >= 1, "guess length k must be >= 1");
         let Some(shortlist) = self.shortlist.as_ref() else {
@@ -1200,7 +1200,7 @@ impl Engine {
         out
     }
 
-    /// Batched speculative greedy decode (notes/21): the block analogue of
+    /// Batched speculative greedy decode (see findings/speculative-decoding.md): the block analogue of
     /// [`greedy_speculative`]. Each sentence is an independent row with its own
     /// position, SSRU state, carried token and pending K-guess; one round drafts up
     /// to `k` tokens per live row (cheap shortlist projection), then **one shared
@@ -1846,7 +1846,7 @@ impl Engine {
                 // otherwise emit. Confirmed against the reference trace, whose
                 // decoder step-0 embedding node is all zeros; worth 0/20 →
                 // 18/20 greedy exact-match vs translator-cli on en-ru. See
-                // notes/23-float-model-support.md.
+                // findings/decoder-start-token.md.
                 Side::Target if start + t == 0 => dst.fill(0.0),
                 Side::Target => self.weights.trg_embed_row_into(id, dst),
             }

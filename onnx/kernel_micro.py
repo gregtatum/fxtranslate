@@ -2,7 +2,7 @@
 """Microbenchmark ORT's MatMulInteger (MLAS) at the same shapes as the Rust kernel bench.
 
 The companion to crates/fxtranslate/examples/kernel_micro.rs — together they isolate the
-int8 GEMM kernel from the rest of each engine, so notes/17 can decide whether ONNX's lead is
+int8 GEMM kernel from the rest of each engine, so findings/remaining-headroom.md can decide whether ONNX's lead is
 the kernel (MLAS beats gemmology per-shape) or the graph (they tie and the gap is elsewhere).
 
 Single-threaded, CPU, GFLOP/s = 2·m·k·n / time. NOTE: this is the *raw* integer matmul

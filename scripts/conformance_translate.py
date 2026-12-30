@@ -9,8 +9,8 @@ translated TEXT. The Rust CLI runs against the system libm; the npm CLI runs the
 same int8 model through wasm's portable libm. The int8 GEMM stays bit-identical,
 but the transcendental last bits (softmax/layernorm) differ by <=1 ULP, and on a
 few sentences that flips an argmax to an equally-valid alternate word. So text
-parity is measured, not asserted exact (see notes/13-cli-parity.md "Translation
-conformance — tolerant" and [[wasm-parity-stance]]).
+parity is measured, not asserted exact (see findings/cli-conformance.md,
+"translation conformance", and findings/wasm.md).
 
 The check therefore is: feed a corpus through each registered CLI's `translate`
 and compute its line-by-line exact-match rate against a committed golden. The

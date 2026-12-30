@@ -1,6 +1,6 @@
 """The ``list`` and ``models`` view formatters — a byte-for-byte port of the Rust
 CLI's rendering (crates/fxtranslate-cli/src/cli.rs). Presentation is a shell concern
-(duplicated on purpose, per notes/13), but pinned against the Rust oracle: every
+(duplicated on purpose, per findings/cli-conformance.md), but pinned against the Rust oracle: every
 column width, size unit, sort order, and trailer must match. The pure decisions
 these render (catalog classification, version-gated pairs) come from the compiled
 ``discovery`` surface, not from here.

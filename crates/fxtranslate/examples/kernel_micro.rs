@@ -1,6 +1,6 @@
 //! Microbenchmark the int8 GEMM kernel (gemmology on aarch64) at the exact decoder and
 //! encoder shapes, to isolate kernel efficiency from the rest of the engine — the decision
-//! gate in notes/17 for whether the gap to ORT/MLAS is the kernel or the graph.
+//! gate in findings/remaining-headroom.md for whether the gap to ORT/MLAS is the kernel or the graph.
 //!
 //! Run: `cargo run --release --example kernel_micro --features fast -p fxtranslate`
 //!

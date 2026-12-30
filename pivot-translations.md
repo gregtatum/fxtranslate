@@ -58,7 +58,7 @@ confirmed by design: hold both, pay the memory, skip the reloads.
 - **Settled (persistent for the session):** each leg's loaded model — int8 weights, biases,
   layernorm params, and (unless the `lean-embed` feature is on) the dequantized embedding table;
   under `gemmology`, the register-blocked prepared weights. A shared-vocab model peaks around
-  **~89 MB** (see [`notes/06-memory-approach.md`](./notes/06-memory-approach.md)); a pivot holds
+  **~89 MB** (see [`findings/memory-footprint.md`](./findings/memory-footprint.md)); a pivot holds
   two, so peak settled memory is roughly **~178 MB** for a shared-vocab pivot (more for a
   split-vocab/CJK leg, which carries a second embedding table).
 - **Retained (transient, per call):** each engine keeps its own reusable scratch buffers

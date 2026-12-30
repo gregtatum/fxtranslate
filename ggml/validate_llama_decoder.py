@@ -10,7 +10,7 @@ threading the SSRU recurrent cell state via llama.cpp's recurrent memory):
     wiring (SSRU s_prev=0, cross-attn, FFN) before recurrence is exercised. Note the first
     decoder input is decoder_start (EOS) but its *embedding* is gated off: marian zero-pads
     the shifted target embeddings at position 0, so only the positional encoding enters
-    step 0 and the start token is inert (see notes/23-float-model-support.md).
+    step 0 and the start token is inert (see findings/decoder-start-token.md).
 
   end-to-end greedy ids: the full greedy loop's output ids must match bare-libggml's
     float greedy output for the fixed sentence. Exercises recurrent state threading across

@@ -70,7 +70,7 @@ fn near_tie_casing_matches_apart_from_case() {
     assert_eq!(got.to_lowercase(), "bonjour, comment allez-vous ?");
 }
 
-/// The speculative-decoding acceptance probe (notes/21) walks the exact
+/// The speculative-decoding acceptance probe (see findings/speculative-decoding.md) walks the exact
 /// full-vocab greedy path: it never lets the shortlist decide a token. Pin that by
 /// checking the probe's step count equals a shortlist-free engine's greedy output
 /// length plus one — the extra step is the terminal EOS the probe also records.
@@ -104,7 +104,7 @@ fn acceptance_probe_mirrors_full_vocab_greedy() {
     }
 }
 
-/// The primary correctness gate for speculative decoding (notes/21):
+/// The primary correctness gate for speculative decoding (see findings/speculative-decoding.md):
 /// `greedy_speculative` output ids are **byte-identical** to full-vocab greedy for
 /// every guess length K. The shortlist only chooses how far to speculate; the
 /// emitted token is always the full-vocab argmax, so speculation is provably

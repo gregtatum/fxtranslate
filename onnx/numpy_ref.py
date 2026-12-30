@@ -96,7 +96,7 @@ def embed(ids: list[int], start_pos: int = 0, decoder: bool = False) -> np.ndarr
     in ``DecoderTransformer::step``), so the first step has no previous token to
     embed. Embedding the seed token there instead injects a vector ~1.9x the norm
     of PE(0) and makes the model prefer lowercase sentence-initial tokens; see
-    ``notes/23-float-model-support.md``.
+    ``findings/decoder-start-token.md``.
     """
     x = npz.EMBED_SCALE * npz.wemb()[ids]  # [seq,384]
     positional_encoding = POSITIONAL_ENCODING[start_pos : start_pos + len(ids)]

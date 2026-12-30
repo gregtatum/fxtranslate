@@ -1,6 +1,6 @@
-//! Measured throughput of speculative decoding (notes/21) vs full-vocab greedy —
+//! Measured throughput of speculative decoding (see findings/speculative-decoding.md) vs full-vocab greedy —
 //! the real number that replaced the probe's projection. (Outcome: it regresses on
-//! this hardware/model; see the NEGATIVE RESULT section of notes/21.)
+//! this hardware/model; see findings/speculative-decoding.md.)
 //!
 //! Runs the same block corpus through two engines sharing the same weights:
 //!   - **baseline**: shortlist-free batched greedy (`greedy_batch`) — full-vocab,
@@ -133,7 +133,7 @@ fn main() {
     // Flattened single sentences, for the batch=1 comparison. Speculation targets
     // the per-token projection weight-haul; batched greedy already amortizes that
     // haul across the block's rows, so batch=1 is where speculation has the most to
-    // win (the notes/18 bandwidth-bound regime).
+    // win (the bandwidth-bound regime; see findings/ggml-ports.md).
     let flat: Vec<Vec<u32>> = blocks.iter().flatten().cloned().collect();
 
     if opts.per_sentence {

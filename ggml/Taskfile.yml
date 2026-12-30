@@ -1,6 +1,6 @@
 version: '3'
 
-# ggml/llama.cpp port evaluation (notes/18-ggml-port-design.md), included from the root
+# ggml/llama.cpp port evaluation (see ./DETAILS.md), included from the root
 # Taskfile — tasks run as `task ggml:<task>` from anywhere in the repo.
 #
 # A clean-room GGUF converter plus a compiled libggml engine, the ggml analog of the onnx/

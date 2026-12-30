@@ -498,13 +498,13 @@ tasks:
     desc: Microbench the gemmology int8 GEMM kernel at the decoder/encoder shapes.
     summary: |
       Times the int8 GEMM at the exact shapes the engine runs and prints GFLOP/s. Pairs
-      with onnx:kernel-micro to isolate the kernel from the graph. See notes/17.
+      with onnx:kernel-micro to isolate the kernel from the graph. See findings/remaining-headroom.md.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - cargo run --quiet --release --example kernel_micro --features fast -p fxtranslate
 
   spec-probe:
-    desc: Speculative-decoding acceptance probe (shortlist-as-draft, notes/21).
+    desc: Speculative-decoding acceptance probe (shortlist-as-draft; see findings/speculative-decoding.md).
     summary: |
       Measures the ceiling for shortlist-as-draft speculative decoding: how often the
       full-vocab argmax lands in the sentence's shortlist, and the decode speedup that
@@ -515,7 +515,7 @@ tasks:
       - cargo run --quiet --release --example acceptance_probe --features fast -p fxtranslate -- {{.CLI_ARGS}}
 
   spec-bench:
-    desc: Measured speculative-decoding speedup on the block-batched workload (notes/21).
+    desc: Measured speculative-decoding speedup on the block-batched workload (see findings/speculative-decoding.md).
     summary: |
       Runs the block corpus through baseline batched greedy and speculative greedy on the
       same weights, asserts byte-identical output, then reports words/s and the speedup per

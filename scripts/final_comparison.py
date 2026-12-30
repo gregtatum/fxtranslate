@@ -44,13 +44,13 @@ ONNX_BLOCKBENCH = CRATE / "onnx/blockbench.py"
 ONNX_MODELS = CRATE / "onnx/models"
 # The ggml engine is a compiled binary; its RSS is just ggml arenas + weights (no Python
 # runtime), so it is the fairest memory peer. It consumes pre-tokenized source ids so the
-# sampled process is the binary itself. See notes/18.
+# sampled process is the binary itself. See findings/ggml-ports.md.
 GGML_BIN = CRATE / "ggml/marian_ggml"
 GGML_PRETOK = CRATE / "ggml/pretokenize.py"
 GGML_MODELS = CRATE / "ggml/models"
 # The llama.cpp LLM_ARCH_MARIAN engine is also a compiled binary (built by ggml/build_llama.sh),
 # so its RSS is the fairest memory peer to bare-libggml. It consumes the SAME pretokenized
-# source-id block file that engine uses and emits identical [block] spans. See notes/18.
+# source-id block file that engine uses and emits identical [block] spans. See findings/ggml-ports.md.
 LLAMA_BIN = CRATE / "ggml/marian_llama_blockbench"
 LLAMA_MODELS = CRATE / "ggml/models"
 
@@ -175,7 +175,7 @@ def main() -> None:
     ap.add_argument(
         "--ggml",
         action="store_true",
-        help="add the bare-libggml engine (ggml/marian_ggml, Q8_0) as a subject (see notes/18)",
+        help="add the bare-libggml engine (ggml/marian_ggml, Q8_0) as a subject (see findings/ggml-ports.md)",
     )
     ap.add_argument(
         "--ggml-precision",
@@ -193,7 +193,7 @@ def main() -> None:
         "--llama",
         action="store_true",
         help="add the llama.cpp LLM_ARCH_MARIAN engine (ggml/marian_llama_blockbench, Q8_0) as a "
-        "subject (see notes/18)",
+        "subject (see findings/ggml-ports.md)",
     )
     ap.add_argument(
         "--llama-precision",
@@ -513,12 +513,12 @@ def main() -> None:
             "    * a compiled single binary like the native tools, so its RSS is a fair peer\n"
             "      (ggml arenas + weights) — unlike the Python+ORT ONNX row.\n"
             "    * Q8_0 is ggml's block-wise int8 (per-32 scale), NOT intgemm shifted-int8;\n"
-            "      it tracks the float reference more closely (see notes/18 Gate 1).\n"
+            "      it tracks the float reference more closely (see findings/ggml-ports.md).\n"
             "    * the decoder is block-batched with row compaction (retired rows drop out, so\n"
             "      no wasted compute on ragged blocks); the encoder still runs once per\n"
             "      sentence. Batching is ~+5% on this per-sentence-shaped corpus (1.38x only\n"
             "      for uniform multi-sentence batches); THREADS are the real lever — ggml\n"
-            "      scales ~2.5-3x to 4-6 threads (see notes/18), unlike ORT's ~9%.\n"
+            "      scales ~2.5-3x to 4-6 threads (see findings/ggml-ports.md), unlike ORT's ~9%.\n"
             "    * token_embd stays F16 (like ONNX keeping the Gather float); the tied output\n"
             "      projection is Q8_0."
         )

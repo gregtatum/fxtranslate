@@ -200,7 +200,7 @@ mod imp {
         "wasm-simd128"
     }
 
-    /// Always 1 — single-threaded; wasm threads are out of scope (notes/12).
+    /// Always 1 — single-threaded; wasm threads are out of scope (findings/wasm.md).
     pub fn gemm_threads() -> usize {
         1
     }

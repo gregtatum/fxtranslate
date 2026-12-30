@@ -39,4 +39,5 @@ If you run `task` from the repo root, you must use the `` prefix. If you run fro
 | [`ggml/`](./ggml/)                     | Experimental libggml port evaluation. |
 | [`scripts/`](./scripts/)                  | Development scripts that power the Taskfile.yml |
 | [`corpora/`](./corpora/)                  | Committed text used for development |
-| [`notes/`](./notes/)                    | Numbered AI-generated notes capturing the design history and methodology. |
+| [`findings/`](./findings/)                 | What we measured, and what it means. Durable evidence behind the numbers in this repo. |
+| [`issues/`](./issues/)                   | Open and closed work items. |

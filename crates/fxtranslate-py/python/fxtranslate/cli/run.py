@@ -226,7 +226,7 @@ def _run_translate(io: Io, src: str, trg: str, text: str, cache_dir: Optional[st
     arg text (one line), piped stdin (one translation per line), or an interactive TTY
     REPL. Status lines go to stderr so piped stdout carries only translations.
     Byte-for-byte with Rust's ``run_translate`` on the interface (status/prompt/EOF);
-    the translated TEXT is tolerant (per notes/13, Pass B)."""
+    the translated TEXT is tolerant (per findings/cli-conformance.md, translation conformance)."""
     io.stderr(f"[fxtranslate] resolving {src}→{trg} model…\n")
     session = Translator.load(src, trg, cache_dir)
     # The native Translation reports a pivot internally; the Python surface doesn't

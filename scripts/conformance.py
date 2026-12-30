@@ -9,8 +9,8 @@ Python one) as an opaque binary run as
     (argv, stdin, env, --cache-dir fixture, records fixture, NO_COLOR, tty) -> stdout + stderr + exit
 
 Every case is run against every registered CLI and asserted byte-identical to a
-golden generated once from the Rust CLI (the oracle). This is the *interface*
-tier of the two-tier parity story in notes/13-cli-parity.md: help/usage text,
+golden generated once from the Rust CLI (the oracle). This is the *interface conformance* half of the parity story in
+findings/cli-conformance.md: help/usage text,
 error strings, exit codes, argument grammar, the `list` tables (via a committed
 records fixture, served over a local loopback HTTP server so no network is hit),
 and `models list`/`info`/`rm` output (via a committed cache fixture, copied to a

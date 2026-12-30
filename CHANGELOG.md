@@ -36,7 +36,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   llama.cpp's `LLM_ARCH_MARIAN` decoder graph — the last in the external
   `~/src/llama.cpp` checkout, left uncommitted there. reference, fxtranslate
   (int8 + float32), numpy_ref, ONNX (float + int8), and both ggml ports now
-  produce identical output. See `notes/23-float-model-support.md`.
+  produce identical output. See `findings/float-models.md`.
 
 ### Added
 
@@ -80,7 +80,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     (~1.68× decode) at essentially no extra memory; implies `gemmology`.
   - Both are bit-identical to the single-thread path (they partition independent
     sentences / disjoint output columns), so the oracle-parity and batch-invariance
-    suites still hold. See `notes/11-threading-opportunities.md`.
+    suites still hold. See `findings/threading.md`.
 
 ## [0.4.0] - 2026-07-09
 

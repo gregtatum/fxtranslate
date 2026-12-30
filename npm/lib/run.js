@@ -302,7 +302,7 @@ function runModelsRemove(io, name, all, cacheDir) {
  * the arg text (one line), piped stdin (one translation per line), or an interactive
  * TTY REPL. Status lines go to stderr so piped stdout carries only translations.
  * Byte-for-byte with Rust's `run_translate` on the interface (status/prompt/EOF);
- * the translated TEXT is tolerant (wasm libm), per notes/13.
+ * the translated TEXT is tolerant (wasm libm), per findings/cli-conformance.md.
  *
  * @param {import("./io").Io} io
  * @param {Deps} deps

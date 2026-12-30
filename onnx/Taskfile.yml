@@ -1,6 +1,6 @@
 version: '3'
 
-# ONNX export evaluation (route B of notes/15-onnx-port.md), included from the root
+# ONNX export evaluation (route B; see ./DETAILS.md), included from the root
 # Taskfile — tasks run as `task onnx:<task>` from anywhere in the repo.
 #
 # A clean-room Python converter rebuilds the en-ru student as ONNX graphs, validates them
@@ -111,7 +111,7 @@ tasks:
   validate:
     desc: Two checks — ONNX vs the numpy golden, and the numpy golden vs intgemm int8.
     summary: |
-      Runs both feasibility checks from notes/15: the ONNX graphs against the numpy float
+      Runs both feasibility checks from ./DETAILS.md: the ONNX graphs against the numpy float
       golden, and that golden against the fxtranslate int8 reference tensors. Needs
       onnx:export; the int8 cross-check also needs onnx:dump, and is skipped with a hint
       without it.
@@ -146,7 +146,7 @@ tasks:
   kernel-micro:
     desc: Microbench ORT MatMulInteger (MLAS) at the same shapes as kernel-micro.
     summary: |
-      The MLAS side of the kernel comparison in notes/17. Caveat: the timing includes
+      The MLAS side of the kernel comparison in findings/remaining-headroom.md. Caveat: the timing includes
       dispatch and output marshalling, so small-m numbers are a loose lower bound rather
       than a clean kernel figure.
     deps: [venv]

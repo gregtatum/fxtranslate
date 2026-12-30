@@ -2,7 +2,7 @@
 """Convert the float Marian/Bergamot student .npz to GGUF for the bare-libggml engine.
 
 This is the ggml analog of ``onnx/export_{encoder,decoder}.py`` (route B of
-``notes/15-onnx-port.md``): a clean-room converter that reads the *pre-quantization*
+``../onnx/DETAILS.md``): a clean-room converter that reads the *pre-quantization*
 float ``.npz`` and emits weights in a container the ggml engine loads. It reuses
 ``onnx/model_npz.py`` for config + named weights so both evaluations share one source
 of truth for the architecture, and it bakes the sinusoidal positional-encoding table

@@ -1,6 +1,6 @@
 // Hand-maintained consumer types for the `fxtranslate` library surface.
 //
-// Types strategy (per notes/13, "types without a compile step"):
+// Types strategy ("types without a compile step"; see findings/cli-conformance.md):
 //   * The .js is authored with JSDoc and ships as-is — NO transpile step.
 //   * `npm run typecheck` (tsc --noEmit) validates the JSDoc locally so tooling
 //     catches drift; it never emits or transpiles shipped code.

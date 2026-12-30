@@ -1,4 +1,4 @@
-//! Acceptance probe for shortlist-as-draft speculative decoding (notes/21).
+//! Acceptance probe for shortlist-as-draft speculative decoding (see findings/speculative-decoding.md).
 //!
 //! Runs ordinary full-vocab greedy over a corpus and, at each decode step, asks
 //! whether the full-vocab argmax lies in the sentence's lexical-shortlist candidate
@@ -14,7 +14,7 @@
 //!
 //! Run: `cargo run --release --example acceptance_probe --features fast -p fxtranslate`
 //! Options: `-- --corpus <path>` (default the bundled en-fr corpus), `--limit <n>`,
-//! `--proj-frac <f>` (projection share of decode time, default 0.8 per notes/18/20).
+//! `--proj-frac <f>` (projection share of decode time, default 0.8; see findings/ggml-ports.md).
 //!
 //! Model/vocab/shortlist default to `data/models/enfr/`; override the directory with
 //! the `FXTRANSLATE_MODEL_DIR` env var.
@@ -151,7 +151,7 @@ fn main() {
             "  GO — acceptance {:.1}% ≥ 70%. Best realistic decode speedup ~{best_real:.2}x.",
             acceptance * 100.0
         );
-        println!("  Ceiling only — the built speculative decoder still regressed; see notes/21.");
+        println!("  Ceiling only — the built speculative decoder still regressed; see findings/speculative-decoding.md.");
     } else {
         println!(
             "  STOP — acceptance {:.1}% < 70%. Speculation won't pay.",
@@ -162,7 +162,7 @@ fn main() {
         "  Note: the decode↑ model assumes the projection is P={:.2} of decode; confirm with the",
         p
     );
-    println!("  notes/20 DRAM-vs-cache probe before trusting the absolute speedup figure.");
+    println!("  DRAM-vs-cache probe (findings/ggml-ports.md) before trusting the absolute speedup figure.");
 }
 
 /// Simulate speculative rounds over one sentence's hit sequence for guess length

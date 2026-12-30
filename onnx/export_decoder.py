@@ -149,7 +149,7 @@ def build() -> onnx.ModelProto:
     # vacated first slot (`shift(embeddings, {0,1,0})`), so the first step has no
     # previous token to embed — only the positional encoding. The gate is a runtime
     # input rather than baked in because the graph is position-agnostic: the driver
-    # owns `pos`. See notes/23-float-model-support.md.
+    # owns `pos`. See findings/decoder-start-token.md.
     emb = g.add("Mul", [emb, "embed_gate"], "emb_gated")
     # pe_vec is [DIM] (same decode position for the whole batch); broadcast-add over rows
     u = g.add("Add", [emb, "pe_vec"], "u0")
