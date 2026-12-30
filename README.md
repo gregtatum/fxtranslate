@@ -1,6 +1,6 @@
 # fxtranslate
 
-This folder contains a Rust reimplementation of the Firefox Translations inference engine. It's built to be memory-safe and embeddable, and is optimized the lightweight and CPU-optimized models that Firefox uses for private on-device translations.
+This fork of [mozilla/translatons](https://github.com/mozilla/translations) contains a Rust reimplementation of the Firefox Translations inference engine. It's built to be memory-safe and embeddable, and is optimized the lightweight and CPU-optimized models that Firefox uses for private on-device translations.
 
 This file serves as the entry-point and orientation into the umbrella project. For the `fxtranslate` library itself, see [`crates/fxtranslate/README.md`](./crates/fxtranslate/README.md).
 
@@ -24,32 +24,19 @@ task fxtranslate -- translate en es "The weather is nice today."
 
 If you run `task` from the repo root, you must use the `` prefix. If you run from `./fxtranslate` the `` prefix can be dropped, for example `task fxtranslate -- --help`.
 
-## Map
-
-Every top-level entry in this directory:
+## Folder mapping
 
 | path | what it is |
 |---|---|
-| `crates/fxtranslate` | The engine library. Published to crates.io. |
-| `crates/fxtranslate-cli` | The batteries-included CLI (`fxtranslate` binary). Published to crates.io, and the reference every other CLI is held to. |
-| `crates/fxtranslate-wasm` | wasm-bindgen binding. Built by `wasm-pack` and copied into `npm/` |
-| `crates/fxtranslate-py` | PyO3 binding. Shipped to PyPI as a maturin wheel |
-| `crates/fxtranslate-gecko` | C-ABI binding, for vendoring into Firefox. |
-| `crates/fxtranslate-oracle` | Dev-only validation harness and raw diagnostic binary — see its [README](./crates/fxtranslate-oracle/README.md). |
-| `npm/` | The npm package: a JS CLI and library over the copied wasm core. |
-| `onnx/` | ONNX export evaluation — see its [README](./onnx/README.md). |
-| `ggml/` | Bare-libggml port evaluation — see its [README](./ggml/README.md). |
-| `scripts/` | The Python harnesses the tasks drive (checks, parity, perf, conformance, publish). Run them through `task`, not directly. |
-| `corpora/` | Committed text and token-id fixtures the harnesses translate |
-| `notes/` | Numbered design and analysis history, oldest to newest. AI-generated notes. |
-| `issues/` | Task specs, moved to `issues/closed/` when done. |
-| `artifacts/` | Generated output — traces, profiles, goldens. Entirely gitignored. Nothing here is a source of truth. |
-| `architecture.md` | The model itself: why the decoder is an SSRU and not a Transformer decoder, and which `model.yml` keys lie. |
-| `gemm-backends.md` | The int8 GEMM backends, and where their numbers can legitimately diverge. |
-| `pivot-translations.md` | How pairs with no direct model (`es → fr`) route through a hub language. |
-| `benchmarks.md` | How this project was built (AI-assisted, oracle-validated), and the throughput/memory benchmarks against native marian and Firefox's wasm engine. |
-| `Taskfile.yml` | Every task, included by the repo-root Taskfile under the `` namespace. |
-| `CHANGELOG.md` | Release history. |
-
-Script downloaded models live outside this directory, in the repo-root `data/models/<src><trg>/`
-(gitignored), and shared with the C++ engine. `fxtranslate-cli` uses the OS-specific cache location.
+| [`crates/fxtranslate`](./crates/fxtranslate)        | The engine library. Published to [crates.io](https://crates.io/crates/fxtranslate). |
+| [`crates/fxtranslate-cli`](./crates/fxtranslate-cli)    | The batteries-included CLI (`fxtranslate` binary). Published to [crates.io](https://crates.io/crates/fxtranslate-cli). |
+| [`crates/fxtranslate-wasm`](./crates/fxtranslate-wasm)   | wasm-bindgen binding. Built by `wasm-pack` and copied into `npm/` |
+| [`crates/fxtranslate-py`](./crates/fxtranslate-py)     | Python bindings shipped to [PyPI](https://pypi.org/project/fxtranslate/) |
+| [`crates/fxtranslate-gecko`](./crates/fxtranslate-gecko)  | C bindings for vendoring into Firefox. |
+| [`crates/fxtranslate-oracle`](./crates/fxtranslate-oracle) | Dev-only validation harness. |
+| [`npm/`](./npm/)                      | The npm package: a JS CLI and library over the wasm core. |
+| [`onnx/`](./onnx/)                     | Experimental ONNX export evaluation. |
+| [`ggml/`](./ggml/)                     | Experimental libggml port evaluation. |
+| [`scripts/`](./scripts/)                  | Development scripts that power the Taskfile.yml |
+| [`corpora/`](./corpora/)                  | Committed text used for development |
+| [`notes/`](./notes/)                    | Numbered AI-generated notes capturing the design history and methodology. |
