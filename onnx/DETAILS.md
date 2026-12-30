@@ -1,6 +1,6 @@
 # ONNX exporter details
 
-This exporter is a from scratch Python converter that rebuilds the fxtranslate en-fr
+This exporter is a from scratch Python converter that rebuilds the fxtranslate en-ru
 student translation model as ONNX graphs. It verifies those graphs against a numpy float
 golden and against the production fxtranslate int8 engine, then quantizes them to int8. The
 fxtranslate engine is the ground truth throughout.
@@ -35,7 +35,8 @@ artifact is the int8 graph.
 - `quantize.py` runs `onnxruntime.quantization.quantize_dynamic` and writes
   `models/*.int8.onnx`.
 - `quality.py` compares engine quality and reports rough perf.
-- `validate_numpy.py` runs Gate 1. `validate_onnx.py` runs Gate 2.
+- `validate_onnx.py` checks the ONNX graphs against the numpy golden. `validate_numpy.py`
+  checks the numpy golden against fxtranslate's intgemm int8.
 - `requirements.txt` lists the eval's Python dependencies. These install into the project
   `.venv`.
 
@@ -57,9 +58,9 @@ depend on it already, so you rarely need to call it directly. Run `task onnx:exp
 build the float32 graphs from the student npz. Use `task onnx:translate` to translate text
 by hand, for example `task onnx:translate -- "Hello."`. Add `--int8` to use the quantized
 graphs instead. Run `task onnx:dump` to write fxtranslate reference tensors to `testdata/`.
-Run `task onnx:validate` to check Gate 2 against numpy and Gate 1 against fxtranslate. Run
-`task onnx:quantize` to produce the int8 graphs. Run `task onnx:quality` for the chrF, exact
-match, and token overlap table.
+Run `task onnx:validate` to check the ONNX graphs against the numpy golden and the numpy
+golden against fxtranslate. Run `task onnx:quantize` to produce the int8 graphs. Run `task
+onnx:quality` for the chrF, exact match, and token overlap table.
 
 `task onnx:quality` and `task onnx:dump` use the fxtranslate engine as ground truth. They
 build the release oracle, `fxtranslate-oracle`, on demand. To run a script directly for
@@ -68,16 +69,16 @@ engine.py`.
 
 ## Validation results
 
-Gate 1 compares numpy float against fxtranslate int8. The argmax must agree, and about 1%
-tensor difference is expected from int8 noise. The first step argmax agreed exactly at
-16060. This passed. The encoder absolute difference reached a max of 0.156 and a mean of
-0.029. The logits reached a max of 2.47 and a mean of 0.45, consistent with int8 noise.
+ONNX versus the numpy golden passed, within a tolerance of 1e-4. The encoder context
+reached a max difference of about 2e-6. The decode logits and states reached a max
+difference of about 3e-5 to 6e-5. Both fixtures matched end to end as strings, and a
+block-batched decode was token identical to the per-sentence one. The fixed sentence
+translated through float ONNX reads "Здравствуйте, мир. Это испытание движка перевода."
 
-Gate 2 compares ONNX float against numpy float within a tolerance of 1e-4. The encoder
-context reached a max difference of about 3e-6. The decode logits and states reached a max
-difference of about 3e-5 to 4e-5. Both fixtures matched end to end as strings. This passed.
-The fixed sentence translated through float ONNX reads "Bonjour, monde. Ceci est un test du
-moteur de traduction."
+The numpy golden versus fxtranslate's intgemm int8 passed. The argmax must agree, and
+about 1% tensor difference is expected from int8 noise. The first step argmax agreed
+exactly at 2289. The encoder absolute difference reached a max of 0.168 and a mean of
+0.027. The logits reached a max of 2.96 and a mean of 0.61, consistent with int8 noise.
 
 The int8 translation matches the float translation exactly on the fixed sentence.
 

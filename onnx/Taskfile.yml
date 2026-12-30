@@ -5,7 +5,7 @@ version: '3'
 # onnx:<task>` from anywhere in the repo. {{.TASKFILE_DIR}} is this directory;
 # {{.TASKFILE_DIR}}/.. is the repo root.
 #
-# A clean-room Python converter rebuilds the en-fr student as ONNX graphs, validates them
+# A clean-room Python converter rebuilds the en-ru student as ONNX graphs, validates them
 # against a numpy float golden and the fxtranslate engine, and quantizes to int8. Heavier
 # deps (onnxruntime) go in the project-local .venv, not poetry.
 
@@ -102,8 +102,8 @@ tasks:
     summary: |
       Runs the int8 fxtranslate engine (via the fxtranslate-oracle `dump` subcommand) on a
       sentence and writes the encoder context + first-step logits + metadata into
-      onnx/testdata/. These are the reference tensors onnx:validate's Gate 1 checks the
-      numpy golden against — the engine is ground truth, as everywhere else in fxtranslate.
+      onnx/testdata/. These are the reference tensors onnx:validate checks the numpy
+      golden against — the engine is ground truth, as everywhere else in fxtranslate.
       Uses the en-ru `base` int8 model with its shared vocab — the same base v3.0 the ONNX
       graphs are built from, so the int8 reference and the float graphs pair up. Builds the
       oracle in release on demand.
@@ -126,14 +126,15 @@ tasks:
       - cargo run --quiet --release -p fxtranslate-oracle -- dump {{.MODEL}} {{.SRC_SPM}} {{.TRG_SPM}} "{{.TEXT}}"
 
   validate:
-    desc: Validate the ONNX graphs — numeric gate vs numpy + cross-check vs fxtranslate.
+    desc: Two checks — ONNX vs the numpy golden, and the numpy golden vs intgemm int8.
     summary: |
-      Runs both feasibility gates from notes/15. Gate 2 (validate_onnx.py): every ONNX
-      tensor vs the numpy float golden within 1e-4, plus end-to-end string match. Gate 1
-      (validate_numpy.py): the numpy golden vs the fxtranslate int8 reference tensors
-      (argmax must agree; ~1% tensor diff is expected int8 noise). Needs onnx:export;
-      Gate 1 also needs onnx:dump to have written onnx/testdata/ (it is skipped with a
-      hint if those are missing).
+      Runs both feasibility checks from notes/15. ONNX vs numpy golden (validate_onnx.py):
+      every ONNX tensor vs the numpy float golden within 1e-4, plus end-to-end string
+      match and batch invariance. numpy golden vs intgemm int8 (validate_numpy.py): the
+      numpy golden vs the fxtranslate int8 reference tensors (argmax must agree; ~1%
+      tensor diff is expected int8 noise). Needs onnx:export; the int8 cross-check also
+      needs onnx:dump to have written onnx/testdata/ (it is skipped with a hint if those
+      are missing).
     deps: [venv, download-model]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:

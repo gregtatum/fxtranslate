@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Numeric gate: ONNX graphs vs the numpy float golden.
+"""Validate the ONNX graphs against the numpy float golden.
 
 Checks encoder context, the first decode steps' logits and states, and the
-end-to-end greedy translation string against ``numpy_ref``. All tensor diffs
-must be <= 1e-4.
+end-to-end greedy translation string against ``numpy_ref``; all tensor diffs
+must be <= 1e-4. Then checks batch invariance: a block-batched decode must be
+token-identical to the per-sentence one.
 """
 
 from __future__ import annotations
