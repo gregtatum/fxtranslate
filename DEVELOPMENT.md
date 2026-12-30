@@ -69,7 +69,7 @@ task translate-reference -- en fr --text "Hello world." --cpu-threads 1 --trace
 This writes `artifacts/<src><trg>.trace` — one record per graph node in forward-execution order
 (`{id, op, name, dtype, shape, child ids, raw bytes}`) — plus a `.trace.txt` manifest of the same
 nodes with shapes only. The binary format is documented at the top of
-[`trace_recorder.h`](../inference/marian-fork/src/graph/trace_recorder.h). Under the hood this is
+[`trace_recorder.h`](./inference/marian-fork/src/graph/trace_recorder.h). Under the hood this is
 the `MARIAN_TRACE` env var, a no-op on normal runs; `--trace` just sets it.
 
 Keep `--text` short and `--cpu-threads 1`, because static model parameters are re-recorded on
@@ -116,7 +116,7 @@ this is only a map of which cluster to look in.
 
 ## CI
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the same `task <name>` commands as `task check`. In addition, per-platform checks are run in CI as well which gets additional test coverage.
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs the same `task <name>` commands as `task check`. In addition, per-platform checks are run in CI as well which gets additional test coverage.
 
 ## Conventions
 
