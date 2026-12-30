@@ -293,11 +293,13 @@ tasks:
 
       maturin is REQUIRED (like build-py / test-py): without it this fails with an
       install hint rather than silently dropping python coverage.
+
+      test-py shares this venv, running its pytest suite under the same interpreter.
     dir: '{{.TASKFILE_DIR}}'
     cmds:
       - |
         if ! command -v maturin >/dev/null 2>&1; then
-          echo "maturin is required by 'task conformance' but was not found.";
+          echo "maturin is required by 'task conformance' / 'task test-py' but was not found.";
           echo "Install it with one of:";
           echo "  pipx install maturin       # isolated, recommended";
           echo "  pip install maturin        # into the active environment";
@@ -343,24 +345,24 @@ tasks:
   test-py:
     desc: Run the hermetic pytest suite for the fxtranslate Python binding.
     summary: |
-      Installs the fxtranslate wheel into the active environment with `maturin develop`
-      and runs the offline pytest suite (crates/fxtranslate-py/tests) — binding-loads,
+      Runs the offline pytest suite (crates/fxtranslate-py/tests) — binding-loads,
       backend(), discovery over the recorded Remote Settings fixture, and error mapping.
-      No network, no real model. Deps on build-cli so the Rust oracle binary exists when
-      the opt-in translate-parity test is enabled (FXTRANSLATE_MODEL_DIR set).
+      Hermetic: no network, no real model.
+
+      Builds the native extension into the project-local .venv and runs the suite under
+      that same interpreter, so there is no venv to activate — just run the task. maturin
+      is required; pytest is installed into the venv on first run.
+
+      One test is opt-in: the translate-parity check against the Rust oracle runs only
+      when FXTRANSLATE_MODEL_DIR points at a downloaded model, and skips otherwise.
     dir: '{{.TASKFILE_DIR}}'
-    deps: [build-cli]
+    deps: [build-cli, build-py-conformance]
     cmds:
+      # The suite's one dev dep. Idempotent: a no-op once the venv has it.
       - |
-        if ! command -v maturin >/dev/null 2>&1; then
-          echo "maturin is required by 'task test-py' but was not found.";
-          echo "Install it with one of:";
-          echo "  pipx install maturin       # isolated, recommended";
-          echo "  pip install maturin        # into the active environment";
-          exit 1;
-        fi
-      - maturin develop -m crates/fxtranslate-py/Cargo.toml
-      - python3 -m pytest crates/fxtranslate-py/tests {{.CLI_ARGS}}
+        .venv/bin/python3 -c "import pytest" 2>/dev/null \
+          || .venv/bin/python3 -m pip install --disable-pip-version-check pytest
+      - .venv/bin/python3 -m pytest crates/fxtranslate-py/tests {{.CLI_ARGS}}
 
   conformance:
     desc: Pass A of the CLI conformance harness — interface parity, byte-exact, hermetic.
