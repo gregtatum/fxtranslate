@@ -23,10 +23,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
-_INFERENCE_RS = _HERE.parent
-_TRANSLATIONS = _INFERENCE_RS.parent
+_ROOT = _HERE.parent
 _MODELS = _HERE / "models"
-_CORPORA = _INFERENCE_RS / "corpora"
+_CORPORA = _ROOT / "corpora"
 
 _LLAMA_TOKENIZE = Path(
     __import__("os").environ.get(
@@ -51,35 +50,35 @@ CASES = [
         _MODELS / "enfr.vocab.gguf",
         _CORPORA / "dev-en.txt",
         _CORPORA / "dev-en.ids",
-        _TRANSLATIONS / "data/models/enfr/vocab.enfr.spm",
+        _ROOT / "data/models/enfr/vocab.enfr.spm",
     ),
     Case(
         "enfr/nllb-en-fr",
         _MODELS / "enfr.vocab.gguf",
         _CORPORA / "nllb-en-fr.txt",
         _CORPORA / "nllb-en-fr.ids",
-        _TRANSLATIONS / "data/models/enfr/vocab.enfr.spm",
+        _ROOT / "data/models/enfr/vocab.enfr.spm",
     ),
     Case(
         "enja-src/dev-en",
         _MODELS / "enja-src.vocab.gguf",
         _CORPORA / "dev-en.txt",
         _CORPORA / "dev-en.enja-src.ids",
-        _TRANSLATIONS / "data/models/enja/srcvocab.enja.spm",
+        _ROOT / "data/models/enja/srcvocab.enja.spm",
     ),
     Case(
         "enja-trg/dev-ja",
         _MODELS / "enja-trg.vocab.gguf",
         _CORPORA / "dev-ja.txt",
         _CORPORA / "dev-ja.enja-trg.ids",
-        _TRANSLATIONS / "data/models/enja/trgvocab.enja.spm",
+        _ROOT / "data/models/enja/trgvocab.enja.spm",
     ),
     Case(
         "enru/dev-en",
         _MODELS / "enru.vocab.gguf",
         _CORPORA / "dev-en.txt",
         None,  # no upstream golden; use spm.rs reference
-        _TRANSLATIONS / "data/models/onnx/en-ru/vocab.spm",
+        _ROOT / "data/models/onnx/en-ru/vocab.spm",
     ),
 ]
 
@@ -133,7 +132,7 @@ def _spm_rs_reference(spm: Path, corpus: Path) -> list[list[int]]:
     stdin = "\n".join(lines) + "\n"
     out = subprocess.run(
         ["cargo", "run", "-q", "-p", "fxtranslate", "--example", "spm_encode_ids", "--", str(spm)],
-        cwd=str(_INFERENCE_RS),
+        cwd=str(_ROOT),
         input=stdin,
         capture_output=True,
         text=True,

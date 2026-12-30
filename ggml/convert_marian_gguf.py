@@ -10,8 +10,9 @@ exactly as ``onnx/numpy_ref.py`` computes it, so the positional encoding is neve
 divergence source.
 
 Two artifacts are written into ``ggml/models/``:
-  * ``marian.float.gguf`` — F16 linears (the Gate-2 dev scaffold, diffed vs numpy_ref)
-  * ``marian.q8_0.gguf``  — Q8_0 linears (the shipped/measured artifact, Gate 1 + perf)
+  * ``marian.float.gguf`` — F16 linears (the dev scaffold, diffed vs the numpy_ref golden)
+  * ``marian.q8_0.gguf``  — Q8_0 linears (the shipped artifact, cross-checked vs the
+    fxtranslate int8 oracle, and the one the perf table measures)
 
 Weight orientation: the ``.npz`` stores each linear logically ``[in, out]``. ggml's
 ``ggml_mul_mat(W, x)`` contracts on ``ne0`` (the fastest axis), so we store the
@@ -71,8 +72,8 @@ class _Emit:
         self.q8_tensors: list[tuple[str, np.ndarray, bool]] = []
 
     def linear(self, name: str, npz_name: str) -> None:
-        """A matmul weight: npz [in,out] -> ggml (out,in). F32 in the float scaffold (so
-        Gate 2 isolates graph bugs from precision), Q8_0 in the shipped file."""
+        """A matmul weight: npz [in,out] -> ggml (out,in). F32 in the float scaffold (so the
+        numpy-golden check isolates graph bugs from precision), Q8_0 in the shipped file."""
         w = npz.weight(npz_name)
         assert w.ndim == 2, f"{npz_name} is not a matrix: {w.shape}"
         wt = np.ascontiguousarray(w.T)  # (out, in) -> ggml ne0=in, ne1=out

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Decoder quality gate — chrF parity of the llama.cpp ``marian`` decoder vs bare-libggml.
+"""Decoder translation quality — chrF parity of the llama.cpp ``marian`` decoder vs bare-libggml.
 
 Translates a slice of the shared English corpus through both engines (en->ru), detokenizes
 with the target SPM, and reports corpus chrF (llama.cpp vs the bare-libggml float anchor)
 plus the exact output-id match rate. Both are the SAME weight math, so the FLOAT vs FLOAT
 run should be near-identical; the Q8_0 llama.cpp run is compared to bare-libggml Q8_0 as a
-quantized
-sanity check (chrF on par = the SSRU + cross-attn + recurrence combination is sound at scale).
+quantized sanity check (chrF on par = the SSRU + cross-attn + recurrence combination is
+sound at scale).
 
 Run via ``task ggml:llama-quality`` (defaults to 100 sentences; pass -n N to change).
 """
@@ -79,7 +79,7 @@ def main() -> int:
     models_ll = _HERE / "models"
     models_bare = _HERE / "models"
 
-    print("Gate 3 — chrF (llama.cpp hypothesis vs bare-libggml anchor), en->ru:")
+    print("chrF — llama.cpp hypothesis vs the bare-libggml anchor, en->ru:")
     # FLOAT vs FLOAT: same weight math, should be ~identical.
     ll_f = _llama_decode(models_ll / "marian-llama.float.gguf", id_lines)
     bare_f = _bare_decode(models_bare / "marian.float.gguf", id_lines)

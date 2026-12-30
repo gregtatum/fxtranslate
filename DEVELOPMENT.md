@@ -92,7 +92,6 @@ this is only a map of which cluster to look in.
 ## Conventions
 
 - **`notes/`** is numbered, append-only AI design and analysis history. Nothing in it is edited to stay current. Read the highest numbers for present thinking and treat low numbers as a record of what was believed then.
-- **`issues/`** holds task specs, moved to `issues/closed/` when done. Closed specs are kept because they document why something is shaped the way it is. These were used to drive agentic workflows.
 - **`artifacts/`** is entirely gitignored and holds generated output — traces, profiles, goldens. Nothing in it is a source of truth.
 - **`corpora/`** holds committed fixtures with `.sha256` companions, so a changed corpus is a visible change rather than a silently different benchmark.
 - **`scripts/`** is driven through `task`, not run directly. `statusboard.py` is shared by `check` and the release publisher so the two boards read as one family.

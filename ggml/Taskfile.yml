@@ -48,8 +48,9 @@ tasks:
     summary: |
       Rebuilds ggml/models/marian.{float,q8_0}.gguf from the resolved production float .npz
       (data/models/onnx/en-ru/, fetched by onnx:download-model) via ggml/convert_marian_gguf.py,
-      reusing onnx/model_npz.py. The float file (F32 linears) is the Gate-2 dev scaffold; the
-      Q8_0 file is the measured/shipped artifact. Prints the size table.
+      reusing onnx/model_npz.py. The float file (F32 linears) is the dev scaffold diffed
+      against the numpy_ref golden; the Q8_0 file is the measured/shipped artifact. Prints
+      the size table.
     deps: [venv, download-model]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -98,12 +99,14 @@ tasks:
       - .venv/bin/python3 ggml/translate.py {{.CLI_ARGS}}
 
   validate:
-    desc: Both gates — ggml FLOAT vs numpy golden (Gate 2), Q8_0 vs fxtranslate int8 (Gate 1).
+    desc: Three checks — float vs numpy golden, Q8_0 vs intgemm int8, and batch invariance.
     summary: |
-      Runs ggml/validate_ggml.py: Gate 2 checks the float graph against the numpy_ref golden
-      (~1e-4, isolates graph bugs); Gate 1 cross-checks the Q8_0 graph against the fxtranslate
-      int8 dump (mutual top-K argmax; needs onnx/testdata/inferrs_*.f32 from `task onnx:dump`,
-      else Gate 1 is skipped). Needs ggml:build and ggml:convert.
+      Runs ggml/validate_ggml.py. float vs numpy golden pins the float graph against the
+      numpy_ref golden (~1e-4, isolates graph bugs). Q8_0 vs intgemm int8 cross-checks the
+      Q8_0 graph against the fxtranslate int8 dump (mutual top-K argmax; needs
+      onnx/testdata/inferrs_*.f32 from `task onnx:dump`, else it is skipped). batch
+      invariance decodes a block batched and per-sentence and requires token-identical
+      output. Needs ggml:build and ggml:convert.
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:
@@ -148,10 +151,10 @@ tasks:
     summary: |
       Runs ggml/validate_llama_decoder.py through marian_decoder_dump (a libllama two-phase
       driver: llama_encode -> greedy llama_decode, threading the SSRU cell state via llama.cpp's
-      recurrent memory). Gate 1: first-step float logits vs numpy_ref (< 1e-3, argmax match).
-      Gate 2: end-to-end greedy output ids vs bare-libggml float (id-identical). Needs
-      ggml:llama-build, ggml:llama-convert, and (for Gate 2) the bare-libggml engine
-      + GGUF (ggml:build/convert).
+      recurrent memory). first-step logits: vs numpy_ref (< 1e-3, argmax match). end-to-end
+      greedy ids: vs bare-libggml float (id-identical). Needs ggml:llama-build,
+      ggml:llama-convert, and (for the greedy-ids check) the bare-libggml engine + GGUF
+      (ggml:build/convert).
     deps: [venv]
     dir: '{{.TASKFILE_DIR}}/..'
     cmds:

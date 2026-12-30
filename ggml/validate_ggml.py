@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Validate the ggml engine against the golden and the fxtranslate oracle (both gates).
+"""Validate the bare-libggml engine against the numpy golden and the fxtranslate oracle.
 
-Mirrors onnx/validate_{numpy,onnx}.py, transitively cheat-proof against the marian oracle:
+Mirrors onnx/validate_{numpy,onnx}.py, transitively cheat-proof against the marian oracle.
+Three checks, in the order they run:
 
-  Gate 2 (graph correctness): the FLOAT GGUF must match the numpy_ref float golden on the
-    encoder context and first-step logits to ~1e-4. Isolates graph-wiring bugs from
-    quantization. This is the ggml equivalent of onnx Gate 2.
+  float vs numpy golden (graph correctness): the FLOAT GGUF must match the numpy_ref float
+    golden on the encoder context and first-step logits to ~1e-4. Isolates graph-wiring bugs
+    from quantization — the ggml counterpart of onnx/validate_onnx.py.
 
-  Gate 1 (int8 sanity): the Q8_0 GGUF cross-checked against the fxtranslate int8 dump
-    (onnx/testdata/inferrs_*.f32). Because Q8_0 (block-wise) and intgemm (per-tensor,
-    shifted) are different int8 schemes, the bar is mutual top-K membership of the
-    first-step argmax, not exact agreement — a real architecture bug would put the tokens
-    nowhere near each other's top-K. We also report each int8 scheme's distance to the
-    float golden (Q8_0 typically tracks float more closely than intgemm).
+  Q8_0 vs intgemm int8 (quantization sanity): the Q8_0 GGUF cross-checked against the
+    fxtranslate int8 dump (onnx/testdata/inferrs_*.f32). Because Q8_0 (block-wise) and
+    intgemm (per-tensor, shifted) are different int8 schemes, the bar is mutual top-K
+    membership of the first-step argmax, not exact agreement — a real architecture bug
+    would put the tokens nowhere near each other's top-K. We also report each int8
+    scheme's distance to the float golden (Q8_0 typically tracks float more closely than
+    intgemm).
+
+  batch invariance: a block-batched decode must be token-identical to the per-sentence
+    one, so the batching path can never change what a user sees.
 
 Run via `task ggml:validate` (which builds the engine and GGUFs first).
 """
@@ -39,7 +44,7 @@ _TESTDATA = _HERE / "testdata"
 _INFERRS = _ONNX / "testdata"
 _SENT = "Hello, world. This is a test of the translation engine."
 _TOPK = 5
-_GATE2_TOL = 1e-4
+_FLOAT_TOL = 1e-4
 
 
 def _dump(model: str, src_ids: list[int]) -> tuple[np.ndarray, np.ndarray]:
@@ -78,28 +83,27 @@ def main() -> int:
         [np.zeros(npz.DIM, dtype=np.float32) for _ in range(npz.DEC_DEPTH)],
     )
 
-    # --- Gate 2: FLOAT ggml vs numpy golden ---
-    print("Gate 2 — ggml FLOAT vs numpy_ref golden (must be ~1e-4):")
+    print("float vs numpy golden — ggml FLOAT vs numpy_ref (must be ~1e-4):")
     enc_f, log_f = _dump("marian.float.gguf", src_ids)
     _stat("encoder", enc_f, ctx_g)
     _stat("logits", log_f, log_g)
     emax = np.abs(enc_f - ctx_g).max()
     lmax = np.abs(log_f - log_g).max()
     argmatch = int(log_f.argmax()) == int(log_g.argmax())
-    gate2 = emax < _GATE2_TOL and lmax < _GATE2_TOL * 1e3 and argmatch  # logits are larger-scale
+    # Logits are larger-scale than the encoder context, so they get a looser bar.
+    float_ok = emax < _FLOAT_TOL and lmax < _FLOAT_TOL * 1e3 and argmatch
     print(
         f"    argmax ggml={log_f.argmax()} golden={log_g.argmax()}  "
-        f"{'PASS' if gate2 else 'FAIL'}\n"
+        f"{'PASS' if float_ok else 'FAIL'}\n"
     )
 
-    # --- Gate 1: Q8_0 ggml vs fxtranslate int8 oracle ---
-    print("Gate 1 — ggml Q8_0 vs fxtranslate int8 oracle (mutual top-K argmax):")
+    print("Q8_0 vs intgemm int8 — ggml Q8_0 vs the fxtranslate oracle (mutual top-K argmax):")
     enc_q, log_q = _dump("marian.q8_0.gguf", src_ids)
     meta_ok = (_INFERRS / "inferrs_logits.f32").exists()
     if not meta_ok:
         print("    fxtranslate reference not found (onnx/testdata/inferrs_*.f32).")
-        print("    Produce it with `task onnx:dump`, then re-run. Skipping Gate 1.")
-        gate1 = None
+        print("    Produce it with `task onnx:dump`, then re-run. Skipping this check.")
+        int8_ok = None
     else:
         enc_r = np.fromfile(_INFERRS / "inferrs_encoder.f32", dtype="<f4").reshape(
             len(src_ids), npz.DIM
@@ -109,18 +113,17 @@ def main() -> int:
         _stat("logits  (q8 vs intgemm)", log_q, log_r)
         gg = set(int(i) for i in np.argsort(log_q)[::-1][:_TOPK])
         rr = set(int(i) for i in np.argsort(log_r)[::-1][:_TOPK])
-        gate1 = log_q.argmax() in rr and log_r.argmax() in gg
+        int8_ok = log_q.argmax() in rr and log_r.argmax() in gg
         print(
             f"    argmax ggml={log_q.argmax()} inferrs={log_r.argmax()}  "
-            f"mutual-top{_TOPK}={'PASS' if gate1 else 'FAIL'}"
+            f"mutual-top{_TOPK}={'PASS' if int8_ok else 'FAIL'}"
         )
         print("    (int8 scheme distance to float golden, lower = closer:)")
         _stat("q8 vs float", enc_q, ctx_g)
         _stat("intgemm vs float", enc_r, ctx_g)
     print()
 
-    # --- Gate 3: batch-invariance (batched block == per-sentence, token-identical) ---
-    print("Gate 3 — batch-invariance (block-batched decode == per-sentence):")
+    print("batch invariance — block-batched decode vs per-sentence:")
     sents = [
         "Hello.",
         "This is a test of the translation engine.",
@@ -141,18 +144,19 @@ def main() -> int:
         ).stdout
 
     batched, solo = _decode([]), _decode(["solo"])
-    gate3 = batched == solo
+    batch_ok = batched == solo
     print(
         f"    {len(sents)} sentences (B={len(sents)} vs B=1): "
-        f"{'PASS (token-identical)' if gate3 else 'FAIL (batched != per-sentence)'}"
+        f"{'PASS (token-identical)' if batch_ok else 'FAIL (batched != per-sentence)'}"
     )
     print()
 
-    ok = gate2 and (gate1 in (True, None)) and gate3
+    ok = float_ok and (int8_ok in (True, None)) and batch_ok
+    int8_verdict = "SKIP" if int8_ok is None else ("PASS" if int8_ok else "FAIL")
     print(
-        f"RESULT: Gate 2 {'PASS' if gate2 else 'FAIL'}, "
-        f"Gate 1 {'PASS' if gate1 else ('SKIP' if gate1 is None else 'FAIL')}, "
-        f"Gate 3 {'PASS' if gate3 else 'FAIL'}"
+        f"RESULT: float vs numpy golden {'PASS' if float_ok else 'FAIL'}, "
+        f"Q8_0 vs intgemm int8 {int8_verdict}, "
+        f"batch invariance {'PASS' if batch_ok else 'FAIL'}"
     )
     return 0 if ok else 1
 

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Decoder gate — the llama.cpp ``marian`` SSRU decoder vs the numpy_ref + bare-libggml goldens.
+"""Validate the llama.cpp ``marian`` SSRU decoder against the numpy_ref and bare-libggml goldens.
 
-Two gates on the fixed sentence (the same source ids the encoder gate uses), driven through
+Two checks on the fixed sentence (the same source ids the encoder check uses), driven through
 ``ggml/marian_decoder_dump`` (a libllama two-phase driver: llama_encode -> greedy llama_decode,
 threading the SSRU recurrent cell state via llama.cpp's recurrent memory):
 
-  Gate 1 — first-step float logits: with the recurrent state zero, the [vocab] logits must
-    match numpy_ref.decode_step to ~1e-3 with an identical argmax. Validates the decoder graph
-    wiring (SSRU s_prev=0, cross-attn, FFN) BEFORE recurrence is exercised. Note the first
+  first-step logits: with the recurrent state zero, the [vocab] logits must match
+    numpy_ref.decode_step to ~1e-3 with an identical argmax. Validates the decoder graph
+    wiring (SSRU s_prev=0, cross-attn, FFN) before recurrence is exercised. Note the first
     decoder input is decoder_start (EOS) but its *embedding* is gated off: marian zero-pads
     the shifted target embeddings at position 0, so only the positional encoding enters
     step 0 and the start token is inert (see notes/23-float-model-support.md).
 
-  Gate 2 — end-to-end greedy: the full greedy loop's output ids must match bare-libggml's
+  end-to-end greedy ids: the full greedy loop's output ids must match bare-libggml's
     float greedy output for the fixed sentence. Exercises recurrent state threading across
     steps.
 
@@ -52,7 +52,6 @@ def main() -> int:
     src_ids = tok.encode_source(_SENT)
     print(f"text:    {_SENT}\nsrc_ids: {src_ids}\n")
 
-    # --- Gate 1: first-step float logits vs numpy_ref golden ---
     out_bin = _HERE / "testdata" / "llama_logits.bin"
     out_bin.parent.mkdir(exist_ok=True)
     subprocess.run(
@@ -71,15 +70,14 @@ def main() -> int:
     )
     d = np.abs(log_llama.astype(np.float64) - log_g.astype(np.float64))
     argmatch = int(log_llama.argmax()) == int(log_g.argmax())
-    gate1 = d.max() < _LOGITS_TOL and argmatch
-    print("Gate 1 — first-step float logits vs numpy_ref (must be < 1e-3, argmax match):")
+    logits_ok = d.max() < _LOGITS_TOL and argmatch
+    print("first-step logits — llama.cpp vs numpy_ref (must be < 1e-3, argmax match):")
     print(f"    logits [{log_llama.size}]  abs max={d.max():.3e}  mean={d.mean():.3e}")
     print(
         f"    argmax llama={log_llama.argmax()} golden={log_g.argmax()}  "
-        f"{'PASS' if gate1 else 'FAIL'}\n"
+        f"{'PASS' if logits_ok else 'FAIL'}\n"
     )
 
-    # --- Gate 2: end-to-end greedy output ids vs bare-libggml float ---
     llama_out = subprocess.run(
         [str(_DEC), "decode", str(_MODEL), "--", *[str(i) for i in src_ids]],
         check=True,
@@ -97,25 +95,26 @@ def main() -> int:
             text=True,
             check=True,
         ).stdout.strip()
-        gate2 = llama_out == bare_out
+        greedy_ok = llama_out == bare_out
     else:
-        gate2 = None
+        greedy_ok = None
 
-    print("Gate 2 — end-to-end greedy output ids vs bare-libggml float:")
+    print("end-to-end greedy ids — llama.cpp vs bare-libggml float:")
     print(f"    llama.cpp:    {llama_out}")
     if have_bare:
         print(f"    bare-libggml: {bare_out}")
-        print(f"    {'PASS (id-identical)' if gate2 else 'FAIL (ids differ)'}\n")
+        print(f"    {'PASS (id-identical)' if greedy_ok else 'FAIL (ids differ)'}\n")
     else:
         print(
             "    (bare-libggml engine/GGUF not built; skipping the id comparison —\n"
             "     run task ggml:build)\n"
         )
 
-    ok = gate1 and (gate2 in (True, None))
+    ok = logits_ok and (greedy_ok in (True, None))
+    greedy_verdict = "SKIP" if greedy_ok is None else ("PASS" if greedy_ok else "FAIL")
     print(
-        f"RESULT: Gate 1 {'PASS' if gate1 else 'FAIL'}, "
-        f"Gate 2 {'PASS' if gate2 else ('SKIP' if gate2 is None else 'FAIL')}"
+        f"RESULT: first-step logits {'PASS' if logits_ok else 'FAIL'}, "
+        f"end-to-end greedy ids {greedy_verdict}"
     )
     return 0 if ok else 1
 

@@ -242,7 +242,7 @@ def main() -> None:
         f"enc={npz.ENC_DEPTH} dec={npz.DEC_DEPTH} ffn={npz.FFN_DIM} vocab={npz.VOCAB}"
     )
     tensors = _collect(include_decoder=True)
-    _write(tensors, _MODELS / "marian-llama.float.gguf", quant=False)  # Gate-1/2 numeric parity
+    _write(tensors, _MODELS / "marian-llama.float.gguf", quant=False)  # numeric parity
     _write(tensors, _MODELS / "marian-llama.q8_0.gguf", quant=True)  # top-K + chrF + perf
 
 

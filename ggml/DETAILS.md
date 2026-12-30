@@ -9,7 +9,7 @@ This is the bare-libggml route. It is a binary with its own encoder and decoder
 eval's clean room route. A heavier route builds real `LLM_ARCH_MARIAN` support directly into
 llama.cpp. That heavier route is the actual product path.
 
-See `../notes/18-ggml-port-design.md` for the full design, the validation gates, and the
+See `../notes/18-ggml-port-design.md` for the full design, the validation checks, and the
 results. See `SPEC.md` in `../onnx/` for the model architecture, since the model is
 identical.
 
@@ -30,9 +30,9 @@ float .npz  →  convert_marian_gguf.py  →  marian.float.gguf
                                        →  marian.q8_0.gguf
 ```
 
-The float file is an F32 scaffold used for Gate 2 against the numpy reference. The q8_0 file
-is the shipped artifact, checked against fxtranslate's int8 output in Gate 1. Both get
-measured against every other engine for performance.
+The float file is an F32 scaffold diffed against the numpy reference. The q8_0 file is the
+shipped artifact, cross-checked against fxtranslate's int8 output. Both get measured
+against every other engine for performance.
 
 ## Files
 
@@ -43,15 +43,15 @@ measured against every other engine for performance.
 - `marian_ggml.cpp` is the engine itself. It has three modes. `decode` takes ids in and
   returns ids out. `blockbench --blocks F` emits `[block] {json}` spans like the other
   engines. `dump ID…` writes the encoder context and the first step logits to `testdata/`
-  for the validation gates.
+  for the validation checks.
 - `build.sh` builds libggml in CPU only mode from `GGML_DIR`, which defaults to
   `~/src/ggml`, and compiles the engine. Run it with `task ggml:build`.
 - `pretokenize.py` turns the block corpus into source id blocks for `blockbench`. This keeps
   the process being sampled for memory down to just the binary.
 - `translate.py` is a human facing CLI. It tokenizes text, calls the binary's `decode` mode,
   and detokenizes the result.
-- `validate_ggml.py` runs Gate 2, float versus the numpy golden, and Gate 1, Q8_0 versus
-  fxtranslate's int8 output.
+- `validate_ggml.py` runs three checks: float versus the numpy golden, Q8_0 versus
+  fxtranslate's intgemm int8, and batch invariance.
 
 ## Run
 
@@ -67,11 +67,11 @@ task ggml:perf
 
 Run `task ggml:build` to build libggml and the engine. Run `task ggml:convert` to produce
 `models/marian.float.gguf` and `models/marian.q8_0.gguf`. Run `task onnx:dump` first if you
-want the fxtranslate int8 reference for Gate 1. That step is optional. Run `task
-ggml:validate` to check both gates. Use `task ggml:translate` to translate text by hand, for
-example `task ggml:translate -- "Hello, world."`. Add `--float` to use the float model
-instead of Q8_0. Run `task ggml:perf` for the apples to apples performance table, and add
-`--onnx` to include the ONNX engine too.
+want the fxtranslate int8 reference for the Q8_0 cross-check. That step is optional. Run
+`task ggml:validate` to run all three checks. Use `task ggml:translate` to translate text by
+hand, for example `task ggml:translate -- "Hello, world."`. Add `--float` to use the float
+model instead of Q8_0. Run `task ggml:perf` for the apples to apples performance table, and
+add `--onnx` to include the ONNX engine too.
 
 `GGML_DIR` overrides the ggml checkout location. Point it at a sibling checkout such as
 `marian-dev` or `gemmology`.
@@ -81,13 +81,13 @@ instead of Q8_0. Run `task ggml:perf` for the apples to apples performance table
 These results use the en-ru base v3.0 model at one thread unless noted otherwise. See
 `notes/18` for the full detail.
 
-Gate 2 passed. Float ggml compared to the numpy golden gave an encoder absolute max
-difference of 7.3e-7 and a logits difference of 1.9e-5.
+Float versus the numpy golden passed, with an encoder absolute max difference of 7.3e-7 and
+a logits difference of 2.3e-5.
 
-Gate 1 passed. Q8_0 compared to fxtranslate's int8 output agreed on the mutual top 5
-argmax, which is the expected int8 near tie swap. Q8_0 sits 2.76% away from the float
-golden. intgemm sits 10.59% away. Block wise Q8_0 tracks the float result about 4 times
-closer than intgemm's shifted int8.
+Q8_0 versus fxtranslate's intgemm int8 passed, agreeing on the mutual top 5 argmax, which is
+the expected int8 near tie swap. Q8_0 sits 2.76% away from the float golden. intgemm sits
+10.59% away. Block wise Q8_0 tracks the float result about 4 times closer than intgemm's
+shifted int8.
 
 These performance numbers come from the Frankenstein block corpus with model load time
 excluded. The decoder batches blocks together and compacts rows. The headline rows run on a
