@@ -13,7 +13,11 @@ endif (COMPILE_UNIT_TESTS)
 
 if(NOT MSVC)
   # Testing apps
-  set(TEST_BINARIES async blocking intgemm-resolve wasm)
+  set(TEST_BINARIES async blocking wasm)
+  # intgemm-resolve needs intgemm's generated headers, absent when gemmology replaces it.
+  if(NOT USE_GEMMOLOGY)
+    list(APPEND TEST_BINARIES intgemm-resolve)
+  endif()
   foreach(binary ${TEST_BINARIES})
       add_executable("${binary}" "${binary}.cpp")
       target_link_libraries("${binary}" bergamot-translator-source)

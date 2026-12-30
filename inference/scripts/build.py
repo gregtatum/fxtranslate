@@ -60,7 +60,9 @@ def run_cmake(test: bool, cuda_toolkit: Optional[Path]):
         ]
 
     if test:
+        # COMPILE_TESTS adds src/tests; COMPILE_UNIT_TESTS adds src/tests/units within it.
         cmake_args.append("-DCOMPILE_TESTS=ON")
+        cmake_args.append("-DCOMPILE_UNIT_TESTS=ON")
 
     if cuda_toolkit:
         cmake_args.append(f'-DCUDA_TOOLKIT_ROOT_DIR="{cuda_toolkit}"')

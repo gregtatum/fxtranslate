@@ -541,7 +541,7 @@ tasks:
     desc: Run the C++ reference engine's unit tests.
     dir: '{{.ROOT_DIR}}'
     cmds:
-      - ./inference/scripts/unit-tests.sh
+      - ALLOW_RUN_ON_HOST=1 ./inference/scripts/unit-tests.sh
 
   inference-build-wasm:
     desc: Build the real Bergamot WASM engine (for capture-bergamot-goldens).
