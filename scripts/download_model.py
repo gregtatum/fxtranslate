@@ -186,7 +186,8 @@ def main() -> None:
         "--version",
         default=None,
         help="Pin the model version (default: latest). Use to match a specific production "
-        "model — e.g. the en-ru `base` v3.0 the ONNX eval and notes/09 benchmark use, now "
+        "model — e.g. the en-ru `base` v3.0 the ONNX eval and the runtime-comparison "
+        "benchmark use, now "
         "that latest is base-memory v3.1.",
     )
     args = parser.parse_args()
