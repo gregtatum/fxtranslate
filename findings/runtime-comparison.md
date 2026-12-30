@@ -96,10 +96,11 @@ fxtranslate is the lightest of the field by a wide margin — under half of mari
 roughly a third of Firefox's inference process. Two mechanisms account for it. The
 embedding table and the output projection both stay int8, with rows dequantized on demand
 rather than holding a resident f32 copy of the 32000×512 `Wemb` (that copy would be 62.5
-MiB on its own). And the default build uses a page-returning allocator; under the
-allocation churn of eager per-op evaluation, libmalloc retains freed pages and inflates
-the resident set well past the live footprint. Memory-mapping the model trims settled RSS
-further.
+MiB on its own). And the benchmark binary uses a page-returning allocator; under the
+allocation churn of eager per-op evaluation, the system allocator retains freed pages and
+inflates the resident set well past the live footprint. Memory-mapping the model, on by
+default, trims settled RSS further. See `findings/memory-footprint.md` for the byte
+accounting and for which of these the shipped library actually carries.
 
 ## Where the time goes
 
